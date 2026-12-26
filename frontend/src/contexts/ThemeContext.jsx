@@ -11,15 +11,15 @@ export const ThemeProvider = ({ children }) => {
     const root = window.document.documentElement;
     if (theme === 'dark') {
       root.classList.add('dark');
-      // Set CSS Variables for dark mode dynamically
-      root.style.setProperty('--bg', '#0f172a');
-      root.style.setProperty('--surface', '#1e293b');
-      root.style.setProperty('--surface-2', '#334155');
-      root.style.setProperty('--border', '#334155');
-      root.style.setProperty('--border-strong', '#475569');
-      root.style.setProperty('--text-primary', '#f8fafc');
-      root.style.setProperty('--text-secondary', '#cbd5e1');
-      root.style.setProperty('--text-muted', '#64748b');
+      // Set CSS Variables for dark mode (Obsidian-Teal palette)
+      root.style.setProperty('--bg', '#061413');
+      root.style.setProperty('--surface', '#0c201f');
+      root.style.setProperty('--surface-2', '#132e2c');
+      root.style.setProperty('--border', '#1d403d');
+      root.style.setProperty('--border-strong', '#2b5854');
+      root.style.setProperty('--text-primary', '#f0fdfa');
+      root.style.setProperty('--text-secondary', '#a7d7d0');
+      root.style.setProperty('--text-muted', '#639b93');
     } else {
       root.classList.remove('dark');
       // Reset to light mode values

@@ -269,7 +269,7 @@ const WhatIfPage = () => {
                     <p className="text-[var(--text-secondary)] truncate">{sim.result?.summary}</p>
                     <div className="flex flex-wrap gap-1 mt-1.5">
                       {sim.modifications.slice(0, 2).map((m, i) => (
-                        <span key={i} className="text-[9px] bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-900/40 dark:text-blue-200 dark:border-blue-800/60 px-1.5 py-0.5 rounded font-semibold">
+                        <span key={i} className="text-[9px] bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800/60 px-1.5 py-0.5 rounded font-semibold">
                           {m.field}: {m.original} → {m.modified}
                         </span>
                       ))}
@@ -296,19 +296,19 @@ const WhatIfPage = () => {
           ) : (
             <div className="space-y-6 animate-fade-in">
               {/* Risk Summary Card */}
-              <div className="card p-6 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-700 text-white border-none shadow-lg">
-                <h3 className="font-display font-semibold text-sm mb-4 text-blue-100 uppercase tracking-wider">Simulation Result</h3>
+              <div className="card p-6 bg-brand-mesh text-white border-none shadow-lg">
+                <h3 className="font-display font-semibold text-sm mb-4 text-teal-100 uppercase tracking-wider">Simulation Result</h3>
                 <p className="text-sm font-semibold leading-relaxed mb-5 text-white">{result.summary}</p>
 
                 <div className="grid-2 gap-4">
                   <div className="p-4 bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl text-center">
-                    <p className="text-[10px] text-blue-100 uppercase font-bold mb-2">Risk Before</p>
+                    <p className="text-[10px] text-teal-100 uppercase font-bold mb-2">Risk Before</p>
                     <span className={`risk-badge text-xs ${getRiskBadge(result.overallBefore)}`}>
                       {result.overallBefore}
                     </span>
                   </div>
                   <div className="p-4 bg-white/15 backdrop-blur-sm border border-white/20 rounded-xl text-center">
-                    <p className="text-[10px] text-blue-100 uppercase font-bold mb-2">Risk After</p>
+                    <p className="text-[10px] text-teal-100 uppercase font-bold mb-2">Risk After</p>
                     <span className={`risk-badge text-xs ${getRiskBadge(result.overallAfter)}`}>
                       {result.overallAfter}
                     </span>

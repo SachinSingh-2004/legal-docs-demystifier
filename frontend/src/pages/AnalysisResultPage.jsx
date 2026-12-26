@@ -161,7 +161,7 @@ const AnalysisResultPage = () => {
           >
             <Printer size={14} /> Save PDF
           </button>
-          <Link to={`/chat/${documentId._id}`} className="btn btn-secondary btn-sm flex items-center gap-1.5 text-blue-600 hover:bg-blue-50">
+          <Link to={`/chat/${documentId._id}`} className="btn btn-secondary btn-sm flex items-center gap-1.5 text-teal-600 hover:bg-teal-50">
             <MessageSquare size={14} /> AI Document Chat
           </Link>
           <Link to={`/whatif/${documentId._id}`} className="btn btn-secondary btn-sm flex items-center gap-1.5 text-purple-600 hover:bg-purple-50">
@@ -179,7 +179,7 @@ const AnalysisResultPage = () => {
       </div>
 
       {/* Metadata Card */}
-      <div className="card p-6 mb-8 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-700 text-white border-none shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div className="card p-6 mb-8 bg-brand-mesh text-white border-none shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className={`risk-badge ${getRiskBadge(analysis.riskLevel)}`}>
@@ -193,7 +193,7 @@ const AnalysisResultPage = () => {
             </span>
           </div>
           <h2 className="font-display font-bold mt-2.5 text-white">{documentId.fileName}</h2>
-          <p className="text-xs text-blue-100 mt-1 font-medium">
+          <p className="text-xs text-teal-100 mt-1 font-medium">
             Category: {analysis.documentType || 'General Contract'} • Confidence Score: {((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%
           </p>
         </div>
@@ -202,20 +202,20 @@ const AnalysisResultPage = () => {
           {isResume && analysis.atsScore !== null && (
             <>
               <div className="text-center flex-1 md:flex-none">
-                <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">ATS Score</p>
+                <p className="text-[10px] text-teal-100 uppercase font-bold tracking-wider">ATS Score</p>
                 <p className={`font-bold text-sm mt-0.5 ${analysis.atsScore >= 80 ? 'text-emerald-200' : analysis.atsScore >= 60 ? 'text-amber-200' : 'text-rose-200'}`}>{analysis.atsScore}%</p>
               </div>
               <div className="w-px h-8 bg-white/25"></div>
             </>
           )}
           <div className="text-center flex-1 md:flex-none">
-            <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">Analysis Status</p>
+            <p className="text-[10px] text-teal-100 uppercase font-bold tracking-wider">Analysis Status</p>
             <p className="font-bold text-sm text-emerald-200 mt-0.5">READY</p>
           </div>
           <div className="w-px h-8 bg-white/25"></div>
           <div className="text-center flex-1 md:flex-none">
-            <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">Confidence</p>
-            <p className="font-bold text-sm text-sky-200 mt-0.5">{((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%</p>
+            <p className="text-[10px] text-teal-100 uppercase font-bold tracking-wider">Confidence</p>
+            <p className="font-bold text-sm text-amber-200 mt-0.5">{((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%</p>
           </div>
         </div>
       </div>
@@ -246,7 +246,7 @@ const AnalysisResultPage = () => {
           <div className="grid-2">
             <div className="card p-6">
               <h3 className="font-display font-semibold text-sm mb-4 text-[var(--text-primary)] flex items-center gap-2">
-                <ClipboardList size={18} className="text-blue-500" />
+                <ClipboardList size={18} className="text-teal-500" />
                 Executive Summary
               </h3>
               <p className="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-line font-medium">
@@ -411,7 +411,7 @@ const AnalysisResultPage = () => {
           {/* Important Dates */}
           <div className="card p-6">
             <h3 className="font-display font-semibold text-sm mb-4 text-[var(--text-primary)] flex items-center gap-2">
-              <Calendar size={18} className="text-blue-500" />
+              <Calendar size={18} className="text-teal-500" />
               Critical Timeframes & Deadlines
             </h3>
             {analysis.importantDates && analysis.importantDates.length > 0 ? (
@@ -480,7 +480,7 @@ const AnalysisResultPage = () => {
               analysis.extractedSkills.map((skill, i) => (
                 <span
                   key={i}
-                  className="bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 border border-blue-150 dark:border-blue-900/60 font-semibold px-3.5 py-1.5 rounded-full text-xs hover:scale-105 transition"
+                  className="bg-teal-50 dark:bg-teal-950/40 text-teal-700 dark:text-teal-300 border border-blue-150 dark:border-teal-900/60 font-semibold px-3.5 py-1.5 rounded-full text-xs hover:scale-105 transition"
                 >
                   {skill}
                 </span>
@@ -611,7 +611,7 @@ const AnalysisResultPage = () => {
                       type="checkbox"
                       checked={!!checkedItems[i]}
                       onChange={() => toggleCheck(i)}
-                      className="mt-0.5 w-4 h-4 rounded text-blue-600 focus:ring-blue-500"
+                      className="mt-0.5 w-4 h-4 rounded text-teal-600 focus:ring-teal-500"
                     />
                     <span className="text-[var(--text-primary)]">{act}</span>
                   </label>

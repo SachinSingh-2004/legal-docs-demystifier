@@ -123,7 +123,7 @@ const ChatPage = () => {
             <ArrowLeft size={12} /> Back
           </Link>
           <div className="flex items-center gap-2">
-            <FileText size={18} className="text-blue-600" />
+            <FileText size={18} className="text-teal-600" />
             <h3 className="font-display font-bold text-sm text-[var(--text-primary)] truncate max-w-md">
               {document ? document.fileName : 'Document QA'}
             </h3>
@@ -155,7 +155,7 @@ const ChatPage = () => {
                   <button
                     key={i}
                     onClick={() => handleSendMessage(q)}
-                    className="p-3 bg-[var(--surface)] text-[11px] hover:border-blue-300 hover:bg-blue-50/50 text-[var(--text-secondary)] font-semibold rounded-lg border border-[var(--border)] transition"
+                    className="p-3 bg-[var(--surface)] text-[11px] hover:border-teal-300 hover:bg-teal-50/50 text-[var(--text-secondary)] font-semibold rounded-lg border border-[var(--border)] transition"
                   >
                     {q}
                   </button>
@@ -175,7 +175,7 @@ const ChatPage = () => {
                 return (
                   <div
                     key={msgId}
-                    className="self-end max-w-[82%] px-4 py-3 rounded-2xl rounded-br-sm bg-gradient-to-r from-blue-800 to-blue-600 text-white shadow-sm text-[13.5px] leading-relaxed"
+                    className="self-end max-w-[82%] px-4 py-3 rounded-2xl rounded-br-sm bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-600 text-white shadow-sm text-[13.5px] leading-relaxed"
                   >
                     <p className="whitespace-pre-wrap font-medium">{msg.content}</p>
                   </div>
@@ -184,18 +184,18 @@ const ChatPage = () => {
 
               return (
                 <div key={msgId} className="self-start w-full max-w-[92%] flex items-start gap-3">
-                  <div className="shrink-0 w-8 h-8 mt-1 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+                  <div className="shrink-0 w-8 h-8 mt-1 rounded-xl bg-brand-mesh text-white flex items-center justify-center shadow-sm">
                     <Sparkles size={15} />
                   </div>
                   <div className="flex-1 min-w-0 bg-[var(--surface)] border border-[var(--border)] rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-sm">
                     <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-[var(--border)]">
-                      <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                         Demystifier AI
                       </span>
                       <button
                         type="button"
                         onClick={() => handleCopy(cleanContent, msgId)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-50 dark:text-slate-400 dark:hover:text-blue-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-400 dark:hover:text-teal-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
                         title="Copy answer"
                       >
                         {copiedId === msgId ? (
@@ -234,7 +234,7 @@ const ChatPage = () => {
                         </p>
                         <div className="space-y-2">
                           {msg.citations.map((cit, idx) => (
-                            <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-lg border-l-2 border-blue-500 text-[11px]">
+                            <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-lg border-l-2 border-teal-500 text-[11px]">
                               <p className="font-bold text-slate-600 dark:text-slate-300">Page {cit.pageNumber || 'N/A'}</p>
                               <p className="italic text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">"{cit.text}"</p>
                             </div>
@@ -249,7 +249,7 @@ const ChatPage = () => {
             
             {sending && (
               <div className="chat-bubble assistant flex items-center gap-2">
-                <span className="spinner w-4 h-4 border-2 border-t-blue-500"></span>
+                <span className="spinner w-4 h-4 border-2 border-t-teal-500"></span>
                 <span className="text-xs text-[var(--text-muted)] font-medium">Generating AI answer...</span>
               </div>
             )}
@@ -270,7 +270,7 @@ const ChatPage = () => {
           />
           <button
             onClick={() => handleSendMessage()}
-            className="btn btn-primary btn-icon flex items-center justify-center bg-blue-600 text-white hover:bg-blue-700"
+            className="btn btn-primary btn-icon flex items-center justify-center bg-teal-600 text-white hover:bg-teal-700"
             disabled={sending || !input.trim()}
           >
             <Send size={16} />

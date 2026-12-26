@@ -121,22 +121,22 @@ const LoginPage = () => {
 
   return (
     <div
-      className="relative w-full overflow-hidden flex items-center justify-center px-4 py-10 sm:py-14 bg-gradient-to-br from-slate-50 via-blue-50/60 to-indigo-50/70 dark:from-slate-950 dark:via-slate-900 dark:to-blue-950/60"
+      className="relative w-full overflow-hidden flex items-center justify-center px-4 py-10 sm:py-14 bg-gradient-to-br from-[#f1f7f5] via-[#e8f4f1] to-[#fef9ed] dark:from-[#041110] dark:via-[#071918] dark:to-[#112520] bg-surface-texture"
       style={{ minHeight: 'calc(100vh - 64px)' }}
     >
       {/* Subtle decorative background blobs */}
-      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-blue-400/20 blur-3xl"></div>
-      <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-indigo-400/20 blur-3xl"></div>
+      <div className="pointer-events-none absolute -top-24 -left-24 w-72 h-72 rounded-full bg-teal-400/20 blur-3xl"></div>
+      <div className="pointer-events-none absolute -bottom-24 -right-24 w-80 h-80 rounded-full bg-amber-400/20 blur-3xl"></div>
 
       <div className="relative w-full max-w-5xl grid grid-cols-1 lg:grid-cols-12 rounded-3xl overflow-hidden shadow-2xl border border-[var(--border)] bg-[var(--surface)] animate-fade-in">
         {/* Left Brand Showcase Panel (Desktop) */}
-        <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-10 xl:p-12 bg-gradient-to-br from-blue-900 via-blue-800 to-indigo-700 text-white relative overflow-hidden">
+        <div className="hidden lg:flex lg:col-span-6 flex-col justify-between p-10 xl:p-12 bg-brand-mesh text-white relative overflow-hidden">
           <div className="pointer-events-none absolute top-0 right-0 w-64 h-64 bg-white/10 rounded-full -translate-y-1/2 translate-x-1/3 blur-2xl"></div>
-          <div className="pointer-events-none absolute bottom-0 left-0 w-56 h-56 bg-sky-300/15 rounded-full translate-y-1/3 -translate-x-1/3 blur-2xl"></div>
+          <div className="pointer-events-none absolute bottom-0 left-0 w-56 h-56 bg-amber-300/15 rounded-full translate-y-1/3 -translate-x-1/3 blur-2xl"></div>
 
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-sm border border-white/25 px-3.5 py-2 rounded-full mb-8">
-              <div className="w-7 h-7 rounded-full bg-white text-blue-800 flex items-center justify-center shadow-sm">
+              <div className="w-7 h-7 rounded-full bg-white text-teal-800 flex items-center justify-center shadow-sm">
                 <Scale size={15} />
               </div>
               <span className="font-display font-bold text-sm tracking-tight text-white">
@@ -147,7 +147,7 @@ const LoginPage = () => {
             <h1 className="font-display text-3xl xl:text-4xl font-extrabold leading-tight text-white mb-4">
               Understand every clause before you sign.
             </h1>
-            <p className="text-sm text-blue-100 leading-relaxed max-w-md">
+            <p className="text-sm text-teal-100 leading-relaxed max-w-md">
               Turn dense contracts, offer letters, and agreements into clear summaries, risk scores, and actionable insights in seconds.
             </p>
           </div>
@@ -159,7 +159,7 @@ const LoginPage = () => {
               </div>
               <div>
                 <p className="font-semibold text-sm text-white">Risk & Red-Flag Detection</p>
-                <p className="text-xs text-blue-100 mt-0.5">Spot hidden penalties, deadlines, and one-sided clauses instantly.</p>
+                <p className="text-xs text-teal-100 mt-0.5">Spot hidden penalties, deadlines, and one-sided clauses instantly.</p>
               </div>
             </div>
 
@@ -169,22 +169,22 @@ const LoginPage = () => {
               </div>
               <div>
                 <p className="font-semibold text-sm text-white">Plain-Language & Hindi Support</p>
-                <p className="text-xs text-blue-100 mt-0.5">Switch between English and Hindi explanations with one click.</p>
+                <p className="text-xs text-teal-100 mt-0.5">Switch between English and Hindi explanations with one click.</p>
               </div>
             </div>
 
             <div className="flex items-start gap-3.5 p-3.5 rounded-2xl bg-white/10 backdrop-blur-sm border border-white/15">
-              <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0 text-sky-200">
+              <div className="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center shrink-0 text-amber-200">
                 <MessageSquare size={18} />
               </div>
               <div>
                 <p className="font-semibold text-sm text-white">Citation-Backed AI Chat</p>
-                <p className="text-xs text-blue-100 mt-0.5">Ask questions and get answers grounded directly in your document.</p>
+                <p className="text-xs text-teal-100 mt-0.5">Ask questions and get answers grounded directly in your document.</p>
               </div>
             </div>
           </div>
 
-          <div className="relative z-10 flex items-center gap-2 text-xs text-blue-100/90 font-medium pt-4 border-t border-white/15">
+          <div className="relative z-10 flex items-center gap-2 text-xs text-teal-100/90 font-medium pt-4 border-t border-white/15">
             <Lock size={13} />
             <span>Protected with JWT authentication & encrypted sessions</span>
           </div>
@@ -195,7 +195,7 @@ const LoginPage = () => {
           <div className="w-full max-w-sm mx-auto">
             {/* Mobile Brand Badge */}
             <div className="flex lg:hidden items-center justify-center mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-blue-800 to-indigo-600 text-white flex items-center justify-center shadow-md">
+              <div className="w-12 h-12 rounded-2xl bg-brand-mesh text-white flex items-center justify-center shadow-md">
                 <Scale size={24} />
               </div>
             </div>
@@ -227,7 +227,7 @@ const LoginPage = () => {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    className="form-input pl-11 pr-4 py-3 text-sm rounded-xl bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15"
+                    className="form-input pl-11 pr-4 py-3 text-sm rounded-xl bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-500/15"
                     placeholder="name@company.com"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
@@ -244,7 +244,7 @@ const LoginPage = () => {
                   <button
                     type="button"
                     onClick={() => { setShowForgot(true); setForgotError(''); setForgotSuccess(''); }}
-                    className="text-xs text-blue-700 dark:text-blue-400 hover:underline font-semibold bg-transparent"
+                    className="text-xs text-teal-700 dark:text-teal-400 hover:underline font-semibold bg-transparent"
                   >
                     Forgot Password?
                   </button>
@@ -255,7 +255,7 @@ const LoginPage = () => {
                     id="password"
                     type={showPassword ? 'text' : 'password'}
                     autoComplete="current-password"
-                    className="form-input pl-11 pr-11 py-3 text-sm rounded-xl bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-slate-400 focus:border-blue-600 focus:ring-4 focus:ring-blue-500/15"
+                    className="form-input pl-11 pr-11 py-3 text-sm rounded-xl bg-[var(--surface)] border-[var(--border-strong)] text-[var(--text-primary)] placeholder:text-slate-400 focus:border-teal-600 focus:ring-4 focus:ring-teal-500/15"
                     placeholder="Enter your password"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
@@ -274,7 +274,7 @@ const LoginPage = () => {
 
               <button
                 type="submit"
-                className="w-full mt-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white bg-gradient-to-r from-blue-800 via-blue-700 to-indigo-600 hover:from-blue-900 hover:to-indigo-700 shadow-lg shadow-blue-700/25 hover:shadow-blue-700/40 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
+                className="w-full mt-2 py-3.5 px-5 rounded-xl font-semibold text-sm text-white bg-brand-mesh hover:brightness-110 shadow-lg shadow-teal-900/30 hover:shadow-teal-800/40 transition-all flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer"
                 disabled={submitting}
               >
                 {submitting ? (
@@ -294,7 +294,7 @@ const LoginPage = () => {
             <div className="mt-7 pt-6 border-t border-[var(--border)] text-center">
               <p className="text-sm text-[var(--text-secondary)]">
                 New to Demystifier?{' '}
-                <Link to="/register" className="text-blue-700 dark:text-blue-400 hover:underline font-bold">
+                <Link to="/register" className="text-teal-700 dark:text-teal-400 hover:underline font-bold">
                   Create a free account
                 </Link>
               </p>
@@ -355,9 +355,9 @@ const LoginPage = () => {
                 </div>
 
                 {forgotToken && (
-                  <div className="p-3.5 bg-blue-50 text-blue-900 dark:bg-blue-900/30 dark:text-blue-200 rounded-xl mb-4 text-xs border border-blue-200 dark:border-blue-800/60">
+                  <div className="p-3.5 bg-teal-50 text-teal-900 dark:bg-teal-900/30 dark:text-teal-200 rounded-xl mb-4 text-xs border border-teal-200 dark:border-teal-800/60">
                     <p className="font-bold mb-1.5">Development Reset Code (Copy this):</p>
-                    <code className="bg-white dark:bg-slate-800 text-blue-900 dark:text-blue-100 p-2 rounded-lg font-mono select-all block text-center text-sm font-semibold border border-blue-200 dark:border-blue-700">
+                    <code className="bg-white dark:bg-slate-800 text-teal-900 dark:text-teal-100 p-2 rounded-lg font-mono select-all block text-center text-sm font-semibold border border-teal-200 dark:border-teal-700">
                       {forgotToken}
                     </code>
                   </div>

@@ -12,7 +12,7 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="md:col-span-5 space-y-4">
             <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-800 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+              <div className="w-9 h-9 rounded-xl bg-brand-mesh text-white flex items-center justify-center shadow-sm">
                 <Scale size={18} />
               </div>
               <span className="font-display font-bold text-lg text-[var(--text-primary)] tracking-tight">
@@ -26,7 +26,7 @@ const Footer = () => {
               <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/30 dark:text-emerald-200 dark:border-emerald-800/60">
                 <ShieldCheck size={12} /> Encrypted JWT Sessions
               </span>
-              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-800 border border-blue-200 dark:bg-blue-900/30 dark:text-blue-200 dark:border-blue-800/60">
+              <span className="inline-flex items-center gap-1.5 text-[11px] font-semibold px-2.5 py-1 rounded-full bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-900/30 dark:text-teal-200 dark:border-teal-800/60">
                 <Globe size={12} /> English & हिन्दी
               </span>
             </div>
@@ -38,10 +38,10 @@ const Footer = () => {
               Product
             </h4>
             <ul className="space-y-2.5 text-xs">
-              <li><Link to="/upload" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Upload Document</Link></li>
-              <li><Link to="/dashboard" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Dashboard</Link></li>
-              <li><Link to="/settings" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Account Settings</Link></li>
-              <li><Link to="/faq" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Help & FAQ</Link></li>
+              <li><Link to="/upload" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Upload Document</Link></li>
+              <li><Link to="/dashboard" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Dashboard</Link></li>
+              <li><Link to="/settings" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Account Settings</Link></li>
+              <li><Link to="/faq" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Help & FAQ</Link></li>
             </ul>
           </div>
 
@@ -64,10 +64,10 @@ const Footer = () => {
               Trust & Legal
             </h4>
             <ul className="space-y-2.5 text-xs mb-4">
-              <li><Link to="/privacy" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="hover:text-blue-700 dark:hover:text-blue-400 transition">Terms of Service</Link></li>
+              <li><Link to="/privacy" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Privacy Policy</Link></li>
+              <li><Link to="/terms" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Terms of Service</Link></li>
               <li>
-                <a href="mailto:support@legaldocsdemystifier.app" className="inline-flex items-center gap-1.5 hover:text-blue-700 dark:hover:text-blue-400 transition">
+                <a href="mailto:support@legaldocsdemystifier.app" className="inline-flex items-center gap-1.5 hover:text-teal-700 dark:hover:text-teal-400 transition">
                   <Mail size={12} /> Contact Support
                 </a>
               </li>

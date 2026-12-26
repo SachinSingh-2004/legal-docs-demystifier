@@ -137,13 +137,13 @@ const LandingPage = () => {
   const personas = [
     {
       icon: <GraduationCap size={20} />,
-      color: 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300',
+      color: 'bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300',
       title: 'Students & Graduates',
       desc: 'Understand campus placement offer letters, bonds, internships, and optimize resumes for ATS.'
     },
     {
       icon: <Briefcase size={20} />,
-      color: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300',
+      color: 'bg-amber-100 text-emerald-700 dark:bg-indigo-900/40 dark:text-indigo-300',
       title: 'Founders & Freelancers',
       desc: 'Spot risky payment clauses, IP transfers, and liability traps in client contracts before signing.'
     },
@@ -166,21 +166,22 @@ const LandingPage = () => {
       {/* Split SaaS Hero */}
       <section className="relative gradient-hero text-white py-16 sm:py-24 overflow-hidden">
         <div className="pointer-events-none absolute -top-24 -left-24 w-80 h-80 bg-white/10 rounded-full blur-3xl"></div>
-        <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 bg-sky-300/15 rounded-full blur-3xl"></div>
+        <div className="pointer-events-none absolute bottom-0 right-0 w-96 h-96 bg-amber-300/15 rounded-full blur-3xl"></div>
 
         <div className="container relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
           {/* Left Copy */}
           <div className="lg:col-span-6 text-center lg:text-left">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs font-semibold text-blue-50 mb-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 backdrop-blur-sm border border-white/25 text-xs font-semibold text-teal-50 mb-6">
               <Sparkles size={14} className="text-amber-300" />
               <span>AI-Powered Legal & Contract Intelligence</span>
             </div>
 
             <h1 className="font-display font-extrabold text-4xl sm:text-5xl xl:text-[3.4rem] leading-[1.08] tracking-tight text-white mb-5">
-              Understand every clause before you sign.
+              Understand every clause{' '}
+              <span className="text-gold-gradient">before you sign.</span>
             </h1>
 
-            <p className="text-base sm:text-lg text-blue-100 max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
+            <p className="text-base sm:text-lg text-teal-100 max-w-xl mx-auto lg:mx-0 mb-8 leading-relaxed">
               Upload any contract, offer letter, lease, or resume. Get plain-language summaries, red-flag alerts, risk scores, Hindi translations, and citation-backed AI chat in seconds.
             </p>
 
@@ -188,7 +189,7 @@ const LandingPage = () => {
               {user ? (
                 <Link
                   to="/dashboard"
-                  className="btn btn-lg bg-white text-blue-900 hover:bg-blue-50 font-bold border-none shadow-xl flex items-center justify-center gap-2"
+                  className="btn btn-lg bg-white text-teal-900 hover:bg-teal-50 font-bold border-none shadow-xl flex items-center justify-center gap-2"
                 >
                   Go to Dashboard <ArrowRight size={18} />
                 </Link>
@@ -196,7 +197,7 @@ const LandingPage = () => {
                 <>
                   <Link
                     to="/register"
-                    className="btn btn-lg bg-white text-blue-900 hover:bg-blue-50 font-bold border-none shadow-xl flex items-center justify-center gap-2"
+                    className="btn btn-lg bg-white text-teal-900 hover:bg-teal-50 font-bold border-none shadow-xl flex items-center justify-center gap-2"
                   >
                     Analyze a Document Free <ArrowRight size={18} />
                   </Link>
@@ -210,7 +211,7 @@ const LandingPage = () => {
               )}
             </div>
 
-            <div className="flex flex-wrap gap-x-6 gap-y-2 justify-center lg:justify-start text-xs font-medium text-blue-100">
+            <div className="flex flex-wrap gap-x-6 gap-y-2 justify-center lg:justify-start text-xs font-medium text-teal-100">
               <span className="inline-flex items-center gap-1.5"><CheckCircle size={14} className="text-emerald-300" /> Free to start</span>
               <span className="inline-flex items-center gap-1.5"><ShieldCheck size={14} className="text-emerald-300" /> Private & encrypted</span>
               <span className="inline-flex items-center gap-1.5"><Clock size={14} className="text-emerald-300" /> Results in seconds</span>
@@ -223,7 +224,7 @@ const LandingPage = () => {
               {/* Mock Top Bar */}
               <div className="flex items-center justify-between pb-4 mb-4 border-b border-slate-200 dark:border-slate-800">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+                  <div className="w-9 h-9 rounded-xl bg-teal-100 text-teal-700 flex items-center justify-center">
                     <Scale size={18} />
                   </div>
                   <div>
@@ -236,9 +237,9 @@ const LandingPage = () => {
 
               {/* Mini KPI Row */}
               <div className="grid grid-cols-3 gap-3 mb-4">
-                <div className="p-3 rounded-xl bg-blue-50 dark:bg-slate-800 border border-blue-100 dark:border-slate-700 text-center">
-                  <p className="text-[10px] font-bold uppercase text-blue-700 dark:text-blue-300">Confidence</p>
-                  <p className="text-lg font-display font-extrabold text-blue-950 dark:text-white">98%</p>
+                <div className="p-3 rounded-xl bg-teal-50 dark:bg-slate-800 border border-teal-100 dark:border-slate-700 text-center">
+                  <p className="text-[10px] font-bold uppercase text-teal-700 dark:text-teal-300">Confidence</p>
+                  <p className="text-lg font-display font-extrabold text-teal-950 dark:text-white">98%</p>
                 </div>
                 <div className="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-100 dark:border-red-900/50 text-center">
                   <p className="text-[10px] font-bold uppercase text-red-700 dark:text-red-300">Red Flags</p>
@@ -265,11 +266,11 @@ const LandingPage = () => {
 
               {/* Mock Chat Snippet */}
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-start gap-2.5">
-                <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-700 to-indigo-600 text-white flex items-center justify-center shrink-0">
+                <div className="w-7 h-7 rounded-lg bg-brand-mesh text-white flex items-center justify-center shrink-0">
                   <Sparkles size={13} />
                 </div>
                 <div className="text-xs text-slate-700 dark:text-slate-200 leading-relaxed">
-                  <p className="font-bold text-blue-800 dark:text-blue-300 mb-0.5">AI Document Chat</p>
+                  <p className="font-bold text-teal-800 dark:text-teal-300 mb-0.5">AI Document Chat</p>
                   "Notice period is <strong>60 days</strong>. Would you like me to draft a polite negotiation email to reduce it to 30 days?"
                 </div>
               </div>
@@ -290,7 +291,7 @@ const LandingPage = () => {
                 key={i}
                 className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--surface-2)] border border-[var(--border)] text-xs font-semibold text-[var(--text-secondary)]"
               >
-                <CheckCircle size={13} className="text-blue-600" />
+                <CheckCircle size={13} className="text-teal-600" />
                 {doc}
               </span>
             ))}
@@ -299,10 +300,10 @@ const LandingPage = () => {
       </section>
 
       {/* Interactive Before / After Demo */}
-      <section className="section bg-[var(--bg)]">
+      <section className="section bg-[var(--bg)] bg-surface-texture">
         <div className="container max-w-5xl">
           <div className="text-center mb-10">
-            <span className="inline-block px-3 py-1 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200 text-[11px] font-bold uppercase tracking-wider mb-3">
+            <span className="inline-block px-3 py-1 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200 text-[11px] font-bold uppercase tracking-wider mb-3">
               Interactive Preview
             </span>
             <h2 className="font-display font-bold text-[var(--text-primary)] mb-2">
@@ -321,8 +322,8 @@ const LandingPage = () => {
                 onClick={() => setActiveDemo(idx)}
                 className={`px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
                   activeDemo === idx
-                    ? 'bg-blue-700 text-white shadow-md'
-                    : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:border-blue-400'
+                    ? 'bg-teal-700 text-white shadow-md'
+                    : 'bg-[var(--surface)] text-[var(--text-secondary)] border border-[var(--border)] hover:border-teal-400'
                 }`}
               >
                 {c.label}
@@ -343,8 +344,8 @@ const LandingPage = () => {
               </p>
             </div>
 
-            <div className="card p-6 border-l-4 border-blue-600">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 block mb-3">
+            <div className="card p-6 border-l-4 border-teal-600">
+              <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300 block mb-3">
                 Demystifier Plain-English View
               </span>
               <p className="text-sm font-semibold text-[var(--text-primary)] leading-relaxed mb-4">
@@ -389,10 +390,10 @@ const LandingPage = () => {
               }
             ].map((item) => (
               <div key={item.step} className="card p-6 relative card-hover">
-                <span className="font-display text-3xl font-extrabold text-blue-100 dark:text-blue-900/50 absolute top-4 right-5 select-none">
+                <span className="font-display text-3xl font-extrabold text-teal-100 dark:text-teal-900/50 absolute top-4 right-5 select-none">
                   {item.step}
                 </span>
-                <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-blue-800 to-indigo-600 text-white flex items-center justify-center mb-4 shadow-sm">
+                <div className="w-11 h-11 rounded-xl bg-brand-mesh text-white flex items-center justify-center mb-4 shadow-sm">
                   {item.icon}
                 </div>
                 <h3 className="font-bold text-base text-[var(--text-primary)] mb-2">{item.title}</h3>
@@ -437,7 +438,7 @@ const LandingPage = () => {
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {personas.map((p, i) => (
-              <div key={i} className="p-5 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] hover:border-blue-400 transition">
+              <div key={i} className="p-5 rounded-2xl bg-[var(--surface-2)] border border-[var(--border)] hover:border-teal-400 transition">
                 <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3.5 ${p.color}`}>
                   {p.icon}
                 </div>
@@ -470,7 +471,7 @@ const LandingPage = () => {
                     <span className="font-semibold text-sm text-[var(--text-primary)]">{item.q}</span>
                     <ChevronDown
                       size={18}
-                      className={`shrink-0 text-blue-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                      className={`shrink-0 text-teal-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                     />
                   </button>
                   {isOpen && (
@@ -489,12 +490,12 @@ const LandingPage = () => {
       <section className="section gradient-hero text-white text-center py-16">
         <div className="container-md flex flex-col items-center">
           <h2 className="font-display font-bold mb-4 text-white">Protect Yourself Before You Sign</h2>
-          <p className="text-sm text-blue-100 max-w-xl mb-7 leading-relaxed">
+          <p className="text-sm text-teal-100 max-w-xl mb-7 leading-relaxed">
             Spot every liability, deadline, and hidden cost in seconds. Join Legal Docs Demystifier and review documents with confidence.
           </p>
           <Link
             to={user ? '/upload' : '/register'}
-            className="btn btn-lg bg-white hover:bg-blue-50 text-blue-900 font-bold border-none shadow-xl flex items-center gap-2"
+            className="btn btn-lg bg-white hover:bg-teal-50 text-teal-900 font-bold border-none shadow-xl flex items-center gap-2"
           >
             {user ? 'Upload a Document Now' : 'Get Started Free'} <ArrowRight size={16} />
           </Link>

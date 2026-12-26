@@ -32,7 +32,7 @@ function renderInline(text, keyPrefix = 'in') {
       parts.push(
         <code
           key={key}
-          className="px-1.5 py-0.5 rounded-md bg-blue-50 text-blue-800 border border-blue-100 dark:bg-blue-900/40 dark:text-blue-200 dark:border-blue-800/60 font-mono text-[0.84em] font-medium"
+          className="px-1.5 py-0.5 rounded-md bg-teal-50 text-teal-800 border border-teal-100 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800/60 font-mono text-[0.84em] font-medium"
         >
           {token.slice(1, -1)}
         </code>
@@ -159,12 +159,12 @@ const MarkdownMessage = ({ content }) => {
           ? 'text-lg font-display font-extrabold text-slate-900 dark:text-white mt-4 mb-2 pb-1.5 border-b border-slate-200 dark:border-slate-700'
           : level === 2
           ? 'text-base font-display font-bold text-slate-900 dark:text-white mt-4 mb-2 flex items-center gap-2'
-          : 'text-[0.95rem] font-bold text-blue-900 dark:text-blue-300 mt-3.5 mb-1.5';
+          : 'text-[0.95rem] font-bold text-teal-900 dark:text-teal-300 mt-3.5 mb-1.5';
 
       blocks.push(
         <h3 key={`h-${blockKey++}`} className={cls}>
           {level === 2 && (
-            <span className="inline-block w-1 h-4 rounded-full bg-blue-600 shrink-0" />
+            <span className="inline-block w-1 h-4 rounded-full bg-teal-600 shrink-0" />
           )}
           <span>{renderInline(headingText, `h-${blockKey}`)}</span>
         </h3>
@@ -188,7 +188,7 @@ const MarkdownMessage = ({ content }) => {
           className="my-3 overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700"
         >
           <table className="w-full text-left border-collapse text-xs sm:text-[13px]">
-            <thead className="bg-blue-50/80 dark:bg-slate-800 text-blue-950 dark:text-slate-100">
+            <thead className="bg-teal-50/80 dark:bg-slate-800 text-teal-950 dark:text-slate-100">
               <tr>
                 {headers.map((h, hi) => (
                   <th
@@ -237,7 +237,7 @@ const MarkdownMessage = ({ content }) => {
       blocks.push(
         <blockquote
           key={`bq-${blockKey++}`}
-          className="my-3 pl-3.5 pr-3 py-2.5 border-l-4 border-blue-500 bg-blue-50/60 dark:bg-blue-950/30 rounded-r-xl text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed"
+          className="my-3 pl-3.5 pr-3 py-2.5 border-l-4 border-teal-500 bg-teal-50/60 dark:bg-teal-950/30 rounded-r-xl text-[13px] text-slate-700 dark:text-slate-200 leading-relaxed"
         >
           {quoteLines.map((ql, qi) => (
             <p key={qi} className={qi > 0 ? 'mt-1' : ''}>
@@ -271,8 +271,8 @@ const MarkdownMessage = ({ content }) => {
               <span
                 className={`shrink-0 mt-2 rounded-full ${
                   it.nested
-                    ? 'w-1.5 h-1.5 border border-blue-500'
-                    : 'w-1.5 h-1.5 bg-blue-600 dark:bg-blue-400'
+                    ? 'w-1.5 h-1.5 border border-teal-500'
+                    : 'w-1.5 h-1.5 bg-teal-600 dark:bg-teal-400'
                 }`}
               />
               <span className="flex-1">{renderInline(it.text, `li-${blockKey}-${idx}`)}</span>
@@ -300,7 +300,7 @@ const MarkdownMessage = ({ content }) => {
               key={idx}
               className="flex items-start gap-2.5 text-[13.5px] text-slate-700 dark:text-slate-200 leading-relaxed"
             >
-              <span className="shrink-0 w-5 h-5 mt-0.5 rounded-full bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-200 text-[11px] font-bold flex items-center justify-center">
+              <span className="shrink-0 w-5 h-5 mt-0.5 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200 text-[11px] font-bold flex items-center justify-center">
                 {it.num}
               </span>
               <span className="flex-1">{renderInline(it.text, `ol-${blockKey}-${idx}`)}</span>

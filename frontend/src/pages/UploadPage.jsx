@@ -158,7 +158,7 @@ const UploadPage = () => {
             />
             
             <div className="flex flex-col items-center">
-              <UploadCloud size={48} className="upload-icon text-blue-500" />
+              <UploadCloud size={48} className="upload-icon text-teal-500" />
               {file ? (
                 <div className="text-center">
                   <p className="font-bold text-sm text-green-600 flex items-center justify-center gap-1.5">
@@ -184,7 +184,7 @@ const UploadPage = () => {
           </p>
           <div className="form-group max-w-xs">
             <select
-              className="form-input form-select text-xs font-semibold bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-[var(--text-primary)] cursor-pointer py-2.5"
+              className="form-input form-select text-xs font-semibold bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-teal-500 text-[var(--text-primary)] cursor-pointer py-2.5"
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value)}
             >
@@ -208,7 +208,7 @@ const UploadPage = () => {
                 className={`persona-card ${persona === p.id ? 'selected' : ''}`}
               >
                 <div className="flex items-center gap-3">
-                  <div className={`persona-icon ${persona === p.id ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}>
+                  <div className={`persona-icon ${persona === p.id ? 'bg-teal-500 text-white' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400'}`}>
                     {p.icon}
                   </div>
                   <h4 className="font-bold text-sm text-[var(--text-primary)]">{p.name}</h4>
@@ -228,7 +228,7 @@ const UploadPage = () => {
             If you are uploading a Resume or CV, paste the target Job Description or job role requirements below to calculate an ATS compatibility score and get tailored resume feedback.
           </p>
           <textarea
-            className="form-input w-full h-32 p-3 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-blue-500 text-[var(--text-primary)] font-sans"
+            className="form-input w-full h-32 p-3 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-teal-500 text-[var(--text-primary)] font-sans"
             placeholder="Paste target job role details here..."
             value={jobDescription}
             onChange={e => setJobDescription(e.target.value)}
@@ -238,7 +238,7 @@ const UploadPage = () => {
         {/* Language Select */}
         <div className="card p-6">
           <h3 className="font-display font-semibold mb-4 text-sm text-[var(--text-primary)] flex items-center gap-2">
-            <Languages size={18} className="text-blue-600" />
+            <Languages size={18} className="text-teal-600" />
             3. Select Analysis Language
           </h3>
           <div className="flex gap-4">
@@ -249,7 +249,7 @@ const UploadPage = () => {
                 value="en"
                 checked={language === 'en'}
                 onChange={() => setLanguage('en')}
-                className="w-4 h-4 text-blue-600"
+                className="w-4 h-4 text-teal-600"
               />
               English
             </label>
@@ -260,7 +260,7 @@ const UploadPage = () => {
                 value="hi"
                 checked={language === 'hi'}
                 onChange={() => setLanguage('hi')}
-                className="w-4 h-4 text-blue-600"
+                className="w-4 h-4 text-teal-600"
               />
               Hindi (हिन्दी)
             </label>

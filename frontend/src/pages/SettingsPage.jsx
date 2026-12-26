@@ -52,7 +52,7 @@ const SettingsPage = () => {
         {/* Profile Information */}
         <div className="card p-6">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-full bg-blue-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
+            <div className="w-12 h-12 rounded-full bg-teal-600 text-white flex items-center justify-center font-bold text-lg flex-shrink-0">
               {(user?.name || 'U').charAt(0).toUpperCase()}
             </div>
             <div>
@@ -147,11 +147,11 @@ const SettingsPage = () => {
             </div>
             <button
               onClick={toggleTheme}
-              className={`relative w-12 h-6 rounded-full transition-colors duration-300 focus:outline-none ${theme === 'dark' ? 'bg-blue-600' : 'bg-slate-300'}`}
+              className={`relative w-12 h-6 rounded-full transition-colors duration-300 focus:outline-none ${theme === 'dark' ? 'bg-teal-600' : 'bg-slate-300'}`}
               aria-label="Toggle dark mode"
             >
               <span className={`absolute top-0.5 left-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform duration-300 flex items-center justify-center ${theme === 'dark' ? 'translate-x-6' : ''}`}>
-                {theme === 'dark' ? <Moon size={10} className="text-blue-600" /> : <Sun size={10} className="text-yellow-500" />}
+                {theme === 'dark' ? <Moon size={10} className="text-teal-600" /> : <Sun size={10} className="text-yellow-500" />}
               </span>
             </button>
           </div>

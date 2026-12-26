@@ -172,7 +172,7 @@ const DashboardPage = () => {
         <div className="card p-5 border border-[var(--border)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Documents</span>
-            <div className="w-8 h-8 rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300 flex items-center justify-center">
               <FileText size={16} />
             </div>
           </div>
@@ -183,7 +183,7 @@ const DashboardPage = () => {
         <div className="card p-5 border border-[var(--border)]">
           <div className="flex items-center justify-between mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Reports</span>
-            <div className="w-8 h-8 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-amber-100 text-emerald-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center">
               <CheckCircle2 size={16} />
             </div>
           </div>
@@ -243,8 +243,8 @@ const DashboardPage = () => {
               onClick={() => setRiskFilter(f.id)}
               className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition cursor-pointer ${
                 riskFilter === f.id
-                  ? 'bg-blue-700 text-white shadow-sm'
-                  : 'bg-[var(--surface-2)] text-[var(--text-secondary)] hover:bg-blue-50 hover:text-blue-800 dark:hover:bg-slate-700'
+                  ? 'bg-teal-700 text-white shadow-sm'
+                  : 'bg-[var(--surface-2)] text-[var(--text-secondary)] hover:bg-teal-50 hover:text-teal-800 dark:hover:bg-slate-700'
               }`}
             >
               {f.label}
@@ -276,10 +276,10 @@ const DashboardPage = () => {
           <div className="card p-6">
             <div className="flex items-center justify-between mb-4">
               <h3 className="font-display font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
-                <FileText size={18} className="text-blue-600" />
+                <FileText size={18} className="text-teal-600" />
                 Uploaded Documents ({filteredDocuments.length})
               </h3>
-              <Link to="/upload" className="text-xs font-semibold text-blue-700 dark:text-blue-400 hover:underline">
+              <Link to="/upload" className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline">
                 + Add new
               </Link>
             </div>
@@ -304,11 +304,11 @@ const DashboardPage = () => {
                 {filteredDocuments.map((doc) => (
                   <div
                     key={doc._id}
-                    className="p-4 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] flex justify-between items-center gap-3 hover:border-blue-300 dark:hover:border-blue-700 transition"
+                    className="p-4 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] flex justify-between items-center gap-3 hover:border-teal-300 dark:hover:border-teal-700 transition"
                   >
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-1">
-                        <span className="font-bold text-[10px] capitalize text-blue-700 bg-blue-100 dark:bg-blue-900/40 dark:text-blue-300 px-2 py-0.5 rounded-full shrink-0">
+                        <span className="font-bold text-[10px] capitalize text-teal-700 bg-teal-100 dark:bg-teal-900/40 dark:text-teal-300 px-2 py-0.5 rounded-full shrink-0">
                           {doc.documentType || 'General'}
                         </span>
                         <h4 className="font-semibold text-sm truncate text-[var(--text-primary)]" title={doc.fileName}>
@@ -321,7 +321,7 @@ const DashboardPage = () => {
                           <Calendar size={11} /> {new Date(doc.uploadDate).toLocaleDateString()}
                         </span>
                         <span>
-                          <span className={`font-bold capitalize ${doc.status === 'ready' ? 'text-emerald-600' : doc.status === 'processing' ? 'text-blue-500 animate-pulse' : 'text-red-500'}`}>
+                          <span className={`font-bold capitalize ${doc.status === 'ready' ? 'text-emerald-600' : doc.status === 'processing' ? 'text-teal-500 animate-pulse' : 'text-red-500'}`}>
                             ● {doc.status}
                           </span>
                         </span>
@@ -333,7 +333,7 @@ const DashboardPage = () => {
                         <>
                           <Link
                             to={`/chat/${doc._id}`}
-                            className="btn btn-secondary btn-icon btn-sm text-blue-600 hover:bg-blue-50"
+                            className="btn btn-secondary btn-icon btn-sm text-teal-600 hover:bg-teal-50"
                             title="AI Document Chat"
                           >
                             <MessageSquare size={15} />
@@ -394,7 +394,7 @@ const DashboardPage = () => {
                   return (
                     <div
                       key={an._id}
-                      className="p-4 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] flex justify-between items-center gap-3 hover:border-blue-300 dark:hover:border-blue-700 transition"
+                      className="p-4 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] flex justify-between items-center gap-3 hover:border-teal-300 dark:hover:border-teal-700 transition"
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5 flex-wrap">
@@ -403,7 +403,7 @@ const DashboardPage = () => {
                               <span className={`risk-badge font-bold text-[10px] ${an.analysis.atsScore >= 80 ? 'bg-green-100 text-green-800' : an.analysis.atsScore >= 50 ? 'bg-yellow-100 text-yellow-800' : 'bg-red-100 text-red-800'}`}>
                                 ATS: {an.analysis.atsScore || 0}% Match
                               </span>
-                              <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full uppercase">
+                              <span className="text-[10px] font-bold text-teal-700 bg-teal-100 px-2 py-0.5 rounded-full uppercase">
                                 CV Profile
                               </span>
                             </>

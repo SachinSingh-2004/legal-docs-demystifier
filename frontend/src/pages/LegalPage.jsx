@@ -55,7 +55,7 @@ const LegalPage = ({ type = 'faq' }) => {
   return (
     <div className="container py-10 max-w-4xl animate-fade-in">
       {/* Header Banner */}
-      <div className="card p-7 mb-8 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-700 text-white border-none shadow-lg">
+      <div className="card p-7 mb-8 bg-brand-mesh text-white border-none shadow-lg">
         <div className="flex items-center gap-3 mb-2">
           <div className="w-10 h-10 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
             {current.icon}
@@ -64,14 +64,14 @@ const LegalPage = ({ type = 'faq' }) => {
             {current.title}
           </h1>
         </div>
-        <p className="text-sm text-blue-100 max-w-2xl">{current.subtitle}</p>
+        <p className="text-sm text-teal-100 max-w-2xl">{current.subtitle}</p>
 
         <div className="flex flex-wrap gap-2 mt-5">
           <Link
             to="/faq"
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
               type === 'faq'
-                ? 'bg-white text-blue-900'
+                ? 'bg-white text-teal-900'
                 : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
             }`}
           >
@@ -81,7 +81,7 @@ const LegalPage = ({ type = 'faq' }) => {
             to="/privacy"
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
               type === 'privacy'
-                ? 'bg-white text-blue-900'
+                ? 'bg-white text-teal-900'
                 : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
             }`}
           >
@@ -91,7 +91,7 @@ const LegalPage = ({ type = 'faq' }) => {
             to="/terms"
             className={`px-3.5 py-1.5 rounded-full text-xs font-semibold transition ${
               type === 'terms'
-                ? 'bg-white text-blue-900'
+                ? 'bg-white text-teal-900'
                 : 'bg-white/15 text-white border border-white/25 hover:bg-white/25'
             }`}
           >
@@ -115,7 +115,7 @@ const LegalPage = ({ type = 'faq' }) => {
                   <span className="font-semibold text-sm text-[var(--text-primary)]">{item.q}</span>
                   <ChevronDown
                     size={18}
-                    className={`shrink-0 text-blue-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+                    className={`shrink-0 text-teal-600 transition-transform ${isOpen ? 'rotate-180' : ''}`}
                   />
                 </button>
                 {isOpen && (
