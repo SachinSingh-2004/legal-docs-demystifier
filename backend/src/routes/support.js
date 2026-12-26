@@ -45,8 +45,8 @@ router.post('/', supportLimiter, async (req, res) => {
     const status = err.code === 'EMAIL_NOT_CONFIGURED' ? 503 : 500;
     res.status(status).json({
       error: err.code === 'EMAIL_NOT_CONFIGURED'
-        ? 'Support email service is not configured right now. Please email us directly at sachinsingh7119@gmail.com.'
-        : 'Could not send your message right now. Please try again or email sachinsingh7119@gmail.com directly.'
+        ? 'Support email service is not configured right now. Please email us directly at legadocsdemystifier@gmail.com.'
+        : 'Could not send your message right now. Please try again or email legadocsdemystifier@gmail.com directly.'
     });
   }
 });

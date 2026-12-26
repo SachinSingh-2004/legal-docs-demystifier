@@ -5,7 +5,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { apiFetch } from '../utils/api';
 import toast from '../utils/toast';
 
-const SUPPORT_EMAIL = 'sachinsingh7119@gmail.com';
+const SUPPORT_EMAIL = 'legadocsdemystifier@gmail.com';
 
 const HelpWidget = () => {
   const { user } = useAuth();
