@@ -8,13 +8,44 @@ class AIService {
     this.openaiModelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   }
 
-  getGeminiModel(systemInstruction = '') {
+  getPrimaryProvider() {
+    return (process.env.PRIMARY_AI_PROVIDER || this.primaryProvider || 'gemini').toLowerCase().trim();
+  }
+
+  getGeminiModelCandidates() {
+    const configured = (process.env.GEMINI_MODEL || this.geminiModelName || 'gemini-2.5-flash').trim();
+    const candidates = [configured, 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+    return [...new Set(candidates.filter(Boolean))];
+  }
+
+  sanitizeAIError(err) {
+    const msg = (err && err.message) || String(err || 'Unknown error');
+    if (/api[_\s-]?key.*(invalid|not valid|expired|missing)|401|UNAUTHENTICATED/i.test(msg)) {
+      return 'Invalid or expired API key';
+    }
+    if (/quota|rate[_\s-]?limit|429|RESOURCE_EXHAUSTED|insufficient_quota/i.test(msg)) {
+      return 'API quota or rate limit exceeded';
+    }
+    if (/not found|404|is not supported|deprecated/i.test(msg)) {
+      return 'Configured AI model not available';
+    }
+    if (/timeout|ETIMEDOUT|ECONNRESET|fetch failed/i.test(msg)) {
+      return 'Network timeout contacting AI provider';
+    }
+    if (/response_format|json/i.test(msg)) {
+      return 'AI response format error';
+    }
+    return msg.replace(/AIza[0-9A-Za-z_-]+/g, '[REDACTED]').replace(/sk-[0-9A-Za-z_-]+/g, '[REDACTED]').slice(0, 120);
+  }
+
+  getGeminiModel(systemInstruction = '', modelName = null, temperature = 0.2) {
     if (!process.env.GEMINI_API_KEY) return null;
     try {
       const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
       return genAI.getGenerativeModel({
-        model: this.geminiModelName,
-        ...(systemInstruction ? { systemInstruction } : {})
+        model: modelName || this.getGeminiModelCandidates()[0],
+        ...(systemInstruction ? { systemInstruction } : {}),
+        generationConfig: { temperature }
       });
     } catch (err) {
       console.error('Error initializing Gemini model:', err.message);
@@ -23,10 +54,60 @@ class AIService {
   }
 
   /**
-   * Helper to call OpenAI API using native fetch
+   * Call Gemini with automatic fallback across available models.
    */
-  async callOpenAI(systemPrompt, userPrompt) {
+  async callGemini(systemPrompt, userPrompt, { temperature = 0.2 } = {}) {
+    if (!process.env.GEMINI_API_KEY) {
+      throw new Error('GEMINI_API_KEY not configured');
+    }
+
+    const candidates = this.getGeminiModelCandidates();
+    let lastErr = null;
+
+    for (const modelName of candidates) {
+      try {
+        const model = this.getGeminiModel(systemPrompt, modelName, temperature);
+        if (!model) continue;
+        const result = await model.generateContent(userPrompt);
+        const text = result?.response?.text?.();
+        if (text && text.trim().length > 0) {
+          return text;
+        }
+        throw new Error(`Empty response from ${modelName}`);
+      } catch (err) {
+        lastErr = err;
+        console.warn(`Gemini model "${modelName}" failed:`, err.message);
+        // If API key itself is invalid, do not waste time trying more Gemini models
+        if (/api[_\s-]?key.*(invalid|not valid|expired)|401|UNAUTHENTICATED/i.test(err.message || '')) {
+          break;
+        }
+      }
+    }
+
+    throw lastErr || new Error('All Gemini models failed');
+  }
+
+  /**
+   * Helper to call OpenAI API using native fetch.
+   * NOTE: Only set response_format json_object when expectJson is true —
+   * OpenAI rejects requests with HTTP 400 if json_object is set without the word "json" in messages.
+   */
+  async callOpenAI(systemPrompt, userPrompt, expectJson = true) {
     if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY not configured');
+
+    const modelName = (process.env.OPENAI_MODEL || this.openaiModelName || 'gpt-4o-mini').trim();
+    const payload = {
+      model: modelName,
+      messages: [
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
+      ],
+      temperature: expectJson ? 0.1 : 0.3
+    };
+
+    if (expectJson) {
+      payload.response_format = { type: 'json_object' };
+    }
 
     const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -34,24 +115,81 @@ class AIService {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
       },
-      body: JSON.stringify({
-        model: this.openaiModelName,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        temperature: 0.1,
-        response_format: { type: "json_object" }
-      })
+      body: JSON.stringify(payload)
     });
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
-      throw new Error(`OpenAI API error: ${response.statusText} ${JSON.stringify(errorData)}`);
+      throw new Error(`OpenAI API error (${response.status}): ${errorData?.error?.message || response.statusText}`);
     }
 
     const data = await response.json();
-    return data.choices[0].message.content;
+    const content = data?.choices?.[0]?.message?.content;
+    if (!content || content.trim().length === 0) {
+      throw new Error('Empty response from OpenAI');
+    }
+    return content;
+  }
+
+  /**
+   * Extract the most relevant lines from document text for citations and offline fallback answers.
+   */
+  extractRelevantSnippets(question, text, maxChars = 600) {
+    if (!text || !text.trim()) return 'Information Not Found In Document';
+
+    const stopWords = new Set([
+      'what', 'when', 'where', 'which', 'who', 'whom', 'whose', 'why', 'how',
+      'are', 'is', 'was', 'were', 'the', 'and', 'for', 'with', 'that', 'this',
+      'from', 'have', 'has', 'had', 'not', 'but', 'can', 'will', 'would',
+      'should', 'could', 'about', 'into', 'your', 'our', 'their', 'give', 'tell', 'show'
+    ]);
+
+    const keywords = (question || '')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 2 && !stopWords.has(w));
+
+    const segments = text
+      .split(/\n+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0);
+
+    if (keywords.length === 0 || segments.length <= 3) {
+      return text.slice(0, maxChars) + (text.length > maxChars ? '...' : '');
+    }
+
+    const scored = segments.map((seg, idx) => {
+      const lower = seg.toLowerCase();
+      let score = 0;
+      for (const kw of keywords) {
+        if (lower.includes(kw)) score += 2;
+      }
+      return { seg, idx, score };
+    });
+
+    const matches = scored
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score || a.idx - b.idx)
+      .slice(0, 6);
+
+    if (matches.length === 0) {
+      return text.slice(0, maxChars) + (text.length > maxChars ? '...' : '');
+    }
+
+    const selected = new Set();
+    for (const m of matches) {
+      selected.add(m.idx);
+      if (m.seg.length < 40 && m.idx + 1 < segments.length) {
+        selected.add(m.idx + 1);
+      }
+    }
+
+    const combined = [...selected]
+      .sort((a, b) => a - b)
+      .map(i => segments[i])
+      .join('\n');
+    return combined.slice(0, maxChars) + (combined.length > maxChars ? '...' : '');
   }
 
   /**
@@ -146,43 +284,27 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
   "hiddenCaveats": ["Tricky caveat 1", "Tricky caveat 2"]
 }`;
 
-    // Try Gemini Primary
-    if (this.primaryProvider === 'gemini' && process.env.GEMINI_API_KEY) {
-      try {
-        console.log('Sending request to Gemini...');
-        const model = this.getGeminiModel(systemPrompt);
-        if (model) {
-          const result = await model.generateContent(userPrompt);
-          const responseText = result.response.text();
+    const providers = this.getPrimaryProvider() === 'openai'
+      ? ['openai', 'gemini']
+      : ['gemini', 'openai'];
+
+    for (const provider of providers) {
+      if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
+        try {
+          console.log('Sending analysis request to Gemini...');
+          const responseText = await this.callGemini(systemPrompt, userPrompt, { temperature: 0.1 });
           return this.cleanAndParseJSON(responseText);
+        } catch (err) {
+          console.warn('Gemini analysis failed. Trying next provider...', err.message);
         }
-      } catch (err) {
-        console.warn('Gemini primary failed. Attempting OpenAI fallback...', err.message);
-      }
-    }
-
-    // Try OpenAI Fallback
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        console.log('Sending request to OpenAI...');
-        const responseText = await this.callOpenAI(systemPrompt, userPrompt);
-        return this.cleanAndParseJSON(responseText);
-      } catch (err) {
-        console.warn('OpenAI fallback failed. Falling back to offline model...', err.message);
-      }
-    }
-
-    // Double check: if provider was openai and it failed, try Gemini if key exists
-    if (this.primaryProvider === 'openai' && process.env.GEMINI_API_KEY) {
-      try {
-        console.log('Attempting Gemini as alternate fallback...');
-        const model = this.getGeminiModel();
-        if (model) {
-          const result = await model.generateContent([systemPrompt, userPrompt]);
-          return this.cleanAndParseJSON(result.response.text());
+      } else if (provider === 'openai' && process.env.OPENAI_API_KEY) {
+        try {
+          console.log('Sending analysis request to OpenAI...');
+          const responseText = await this.callOpenAI(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(responseText);
+        } catch (err) {
+          console.warn('OpenAI analysis failed. Trying next provider...', err.message);
         }
-      } catch (err) {
-        console.warn('Gemini alternate fallback failed:', err.message);
       }
     }
 
@@ -215,55 +337,66 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
   /**
    * Conversational QA with document context
    */
-  async chatAboutDocument(question, fullDocumentText, conversationHistory = []) {
+  async chatAboutDocument(question, fullDocumentText, conversationHistory = [], fileName = 'uploaded document') {
     const historyText = conversationHistory
-      .slice(-6)
+      .slice(-8)
       .map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.content}`)
       .join('\n');
 
-    const systemPrompt = `You are an expert document consultant and conversational AI assistant. Your goal is to help the user understand, analyze, and take action on their uploaded document.
+    const safeDocumentText = (fullDocumentText || '').slice(0, 30000);
 
-Guidelines:
-1. Primary Context: Use the provided document text to answer questions about the specific facts, names, terms, dates, and contents of the uploaded file.
-2. External Expertise: Think out of the box! If the user asks questions that go beyond what is explicitly written in the document (such as explaining general legal concepts, drafting email responses, comparing terms to industry standards, recommending skills to learn, or suggesting improvements), use your broad knowledge base to provide detailed, helpful answers.
-3. Clear Distinction: When providing advice or information not found in the text, clarify that you are drawing from general industry standards or legal practices.
-4. Style: Be conversational, direct, formatting-rich (use bold text, lists, and headers), and highly supportive.`;
+    const systemPrompt = `You are a highly accurate document consultant and conversational AI assistant helping the user analyze "${fileName}".
 
-    const userPrompt = `DOCUMENT TEXT:
+Strict Accuracy & Grounding Rules:
+1. Base all facts (names, dates, salaries, skills, projects, experience, penalties, clauses) strictly on the provided DOCUMENT TEXT. NEVER invent or hallucinate facts that are not in the document.
+2. If a specific fact is requested and is NOT present in the document, explicitly state: "This is not mentioned in the uploaded document."
+3. When the user asks for advice, improvement suggestions, weak areas, skill gaps, negotiation tips, or comparisons:
+   - First cite what IS currently strong or present in the document.
+   - Then clearly identify specific missing elements, weak areas, or risks compared to strong industry standards (and clearly note when you are offering general industry guidance beyond the document text).
+4. Keep answers well-structured, direct, accurate, and easy to read (use concise headings and bullet points; avoid unnecessary filler or raw JSON).
+5. Answer in the same language the user asks in (English, Hindi, or Hinglish).`;
+
+    const userPrompt = `DOCUMENT (${fileName}):
 """
-${fullDocumentText || 'No document text found.'}
+${safeDocumentText || 'No document text found.'}
 """
 
 ${historyText ? `CONVERSATION HISTORY:\n${historyText}\n` : ''}
 USER QUESTION: ${question}
 
-Provide a clear, highly accurate, and helpful response.`;
+Provide a clear, factually accurate, and directly helpful answer.`;
 
-    // Try Gemini Primary
-    if (this.primaryProvider === 'gemini' && process.env.GEMINI_API_KEY) {
-      try {
-        const model = this.getGeminiModel(systemPrompt);
-        if (model) {
-          const result = await model.generateContent(userPrompt);
-          return result.response.text();
+    const providers = this.getPrimaryProvider() === 'openai'
+      ? ['openai', 'gemini']
+      : ['gemini', 'openai'];
+
+    const errors = [];
+
+    for (const provider of providers) {
+      if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
+        try {
+          return await this.callGemini(systemPrompt, userPrompt, { temperature: 0.3 });
+        } catch (err) {
+          const reason = this.sanitizeAIError(err);
+          errors.push(`Gemini: ${reason}`);
+          console.warn('Gemini Chat failed, trying next provider...', err.message);
         }
-      } catch (err) {
-        console.warn('Gemini Chat failed, attempting OpenAI...', err.message);
+      } else if (provider === 'openai' && process.env.OPENAI_API_KEY) {
+        try {
+          // expectJson = false is critical so OpenAI accepts natural chat responses
+          return await this.callOpenAI(systemPrompt, userPrompt, false);
+        } catch (err) {
+          const reason = this.sanitizeAIError(err);
+          errors.push(`OpenAI: ${reason}`);
+          console.warn('OpenAI Chat failed, trying next provider...', err.message);
+        }
       }
     }
 
-    // Try OpenAI Fallback
-    if (process.env.OPENAI_API_KEY) {
-      try {
-        const responseText = await this.callOpenAI(systemPrompt, userPrompt);
-        return responseText;
-      } catch (err) {
-        console.warn('OpenAI Chat failed, using offline Q&A...', err.message);
-      }
-    }
-
-    // Fallback: rule-based
-    return `[OFFLINE ANSWER] ${fullDocumentText ? fullDocumentText.slice(0, 300) + '...' : 'Information Not Found In Document'}`;
+    // Fallback when no AI provider is available or both failed
+    const relevantText = this.extractRelevantSnippets(question, fullDocumentText, 500);
+    const reasonText = errors.length > 0 ? ` (${errors.join(' | ')})` : '';
+    return `[OFFLINE ANSWER] Live AI response is temporarily unavailable${reasonText}.\n\nMost relevant excerpt from your document:\n${relevantText}`;
   }
 
   /**
@@ -276,11 +409,8 @@ Provide a clear, highly accurate, and helpful response.`;
 
     if (process.env.GEMINI_API_KEY) {
       try {
-        const model = this.getGeminiModel(systemPrompt);
-        if (model) {
-          const result = await model.generateContent(userPrompt);
-          return this.cleanAndParseJSON(result.response.text());
-        }
+        const responseText = await this.callGemini(systemPrompt, userPrompt, { temperature: 0.1 });
+        return this.cleanAndParseJSON(responseText);
       } catch (err) {
         console.warn('Gemini Translation failed, attempting OpenAI...', err.message);
       }
@@ -288,7 +418,7 @@ Provide a clear, highly accurate, and helpful response.`;
 
     if (process.env.OPENAI_API_KEY) {
       try {
-        const responseText = await this.callOpenAI(systemPrompt, userPrompt);
+        const responseText = await this.callOpenAI(systemPrompt, userPrompt, true);
         return this.cleanAndParseJSON(responseText);
       } catch (err) {
         console.warn('OpenAI Translation failed...', err.message);
@@ -339,13 +469,10 @@ Return ONLY valid JSON (no markdown):
   "reasoning": "Why this recommendation"
 }`;
 
-    if (this.primaryProvider === 'gemini' && process.env.GEMINI_API_KEY) {
+    if (process.env.GEMINI_API_KEY) {
       try {
-        const model = this.getGeminiModel(systemPrompt);
-        if (model) {
-          const result = await model.generateContent(userPrompt);
-          return this.cleanAndParseJSON(result.response.text());
-        }
+        const responseText = await this.callGemini(systemPrompt, userPrompt, { temperature: 0.2 });
+        return this.cleanAndParseJSON(responseText);
       } catch (err) {
         console.warn('Gemini What-If failed, trying OpenAI...', err.message);
       }
@@ -353,7 +480,7 @@ Return ONLY valid JSON (no markdown):
 
     if (process.env.OPENAI_API_KEY) {
       try {
-        const responseText = await this.callOpenAI(systemPrompt, userPrompt);
+        const responseText = await this.callOpenAI(systemPrompt, userPrompt, true);
         return this.cleanAndParseJSON(responseText);
       } catch (err) {
         console.warn('OpenAI What-If failed, using offline fallback...', err.message);

@@ -71,9 +71,10 @@ router.post('/:documentId', protect, async (req, res) => {
 
     if (document && document.extractedText) {
       chatContextText = document.extractedText;
+      const snippet = aiService.extractRelevantSnippets(question, document.extractedText, 220);
       citations = [{
         pageNumber: 1,
-        text: document.extractedText.slice(0, 150) + '...',
+        text: snippet,
         chunkId: 'full_text'
       }];
     } else {
@@ -82,13 +83,18 @@ router.post('/:documentId', protect, async (req, res) => {
       chatContextText = relevantChunks.map(c => c.text).join('\n\n');
       citations = relevantChunks.map(chunk => ({
         pageNumber: chunk.pageNumber,
-        text: chunk.text.slice(0, 150) + '...',
+        text: chunk.text.slice(0, 220) + (chunk.text.length > 220 ? '...' : ''),
         chunkId: chunk.chunkId
       }));
     }
 
     // 4. Generate chatbot response
-    const answer = await aiService.chatAboutDocument(question, chatContextText, history);
+    const answer = await aiService.chatAboutDocument(
+      question,
+      chatContextText,
+      history,
+      document.fileName || 'uploaded document'
+    );
 
     // 6. Save message exchange in MongoDB
     chatSession.messages.push({
