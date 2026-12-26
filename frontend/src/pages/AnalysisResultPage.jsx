@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { FileText, ShieldAlert, AlertTriangle, Calendar, DollarSign, HelpCircle, Layers, MessageSquare, ArrowLeft, Languages, ClipboardList, CheckCircle, Info } from 'lucide-react';
+import { FileText, ShieldAlert, AlertTriangle, Calendar, DollarSign, HelpCircle, Layers, MessageSquare, ArrowLeft, Languages, ClipboardList, CheckCircle, Info, Printer, Copy, Check } from 'lucide-react';
 import toast from '../utils/toast';
 
 const AnalysisResultPage = () => {
@@ -14,9 +14,31 @@ const AnalysisResultPage = () => {
   const [currentAnalysisJSON, setCurrentAnalysisJSON] = useState(null);
   const [currentLang, setCurrentLang] = useState('en');
   const [checkedItems, setCheckedItems] = useState({});
+  const [copiedSummary, setCopiedSummary] = useState(false);
 
   const toggleCheck = (idx) => {
     setCheckedItems(prev => ({ ...prev, [idx]: !prev[idx] }));
+  };
+
+  const handleCopySummary = async () => {
+    const summaryText = [
+      `Document: ${analysisRecord?.documentId?.fileName || 'Report'}`,
+      `Risk Level: ${(analysis?.riskLevel || 'low').toUpperCase()}`,
+      '',
+      'Executive Summary:',
+      analysis?.executiveSummary || 'N/A',
+      '',
+      'Plain Language Breakdown:',
+      analysis?.plainLanguageSummary || 'N/A'
+    ].join('\n');
+    try {
+      await navigator.clipboard.writeText(summaryText);
+      setCopiedSummary(true);
+      toast.success('Summary copied to clipboard!');
+      setTimeout(() => setCopiedSummary(false), 2000);
+    } catch {
+      toast.error('Could not copy summary');
+    }
   };
 
   useEffect(() => {
@@ -103,7 +125,7 @@ const AnalysisResultPage = () => {
   return (
     <div className="container py-8 animate-fade-in">
       {/* Header breadcrumb */}
-      <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <div className="no-print flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
         <Link to="/dashboard" className="flex items-center gap-2 text-xs text-[var(--text-secondary)] hover:text-[var(--primary)] font-semibold transition">
           <ArrowLeft size={14} /> Back to Dashboard
         </Link>
@@ -124,7 +146,21 @@ const AnalysisResultPage = () => {
           >
             <Languages size={12} /> हिन्दी (HI)
           </button>
-          
+          <button
+            type="button"
+            onClick={handleCopySummary}
+            className="btn btn-secondary btn-sm flex items-center gap-1.5"
+          >
+            {copiedSummary ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
+            {copiedSummary ? 'Copied' : 'Copy'}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="btn btn-secondary btn-sm flex items-center gap-1.5"
+          >
+            <Printer size={14} /> Save PDF
+          </button>
           <Link to={`/chat/${documentId._id}`} className="btn btn-secondary btn-sm flex items-center gap-1.5 text-blue-600 hover:bg-blue-50">
             <MessageSquare size={14} /> AI Document Chat
           </Link>
@@ -132,6 +168,14 @@ const AnalysisResultPage = () => {
             <Layers size={14} /> What-If Scenario
           </Link>
         </div>
+      </div>
+
+      {/* Legal Disclaimer Notice */}
+      <div className="no-print mb-5 px-4 py-2.5 rounded-xl bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900/50 text-[11.5px] text-amber-900 dark:text-amber-200 flex items-center gap-2">
+        <Info size={14} className="shrink-0" />
+        <span>
+          <strong>AI Notice:</strong> This report is generated for informational clarity and does not constitute formal legal advice. Consult a qualified attorney before signing high-stakes agreements.
+        </span>
       </div>
 
       {/* Metadata Card */}
@@ -538,7 +582,26 @@ const AnalysisResultPage = () => {
               Check off tasks as you complete them to track obligations chronologically.
             </p>
             {analysis.actionItems && analysis.actionItems.length > 0 ? (
-              <div className="space-y-2.5">
+              <>
+                <div className="mb-4">
+                  <div className="flex justify-between text-[11px] font-bold text-[var(--text-secondary)] mb-1.5">
+                    <span>Checklist Progress</span>
+                    <span>
+                      {analysis.actionItems.filter((_, idx) => checkedItems[idx]).length} / {analysis.actionItems.length} completed
+                    </span>
+                  </div>
+                  <div className="progress-wrap">
+                    <div
+                      className="progress-bar"
+                      style={{
+                        width: `${Math.round(
+                          (analysis.actionItems.filter((_, idx) => checkedItems[idx]).length / analysis.actionItems.length) * 100
+                        )}%`
+                      }}
+                    />
+                  </div>
+                </div>
+                <div className="space-y-2.5">
                 {analysis.actionItems.map((act, i) => (
                   <label
                     key={i}
@@ -554,6 +617,7 @@ const AnalysisResultPage = () => {
                   </label>
                 ))}
               </div>
+              </>
             ) : (
               <p className="text-xs text-[var(--text-muted)] italic">No daily operational checklist items extracted.</p>
             )}

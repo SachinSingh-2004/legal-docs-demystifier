@@ -14,6 +14,8 @@ import AnalysisResultPage from './pages/AnalysisResultPage';
 import ChatPage from './pages/ChatPage';
 import WhatIfPage from './pages/WhatIfPage';
 import SettingsPage from './pages/SettingsPage';
+import LegalPage from './pages/LegalPage';
+import Footer from './components/Footer';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -81,7 +83,7 @@ const Nav = () => {
   };
 
   return (
-    <nav className="nav">
+    <nav className="nav no-print">
       <div className="nav-inner">
         <div className="flex items-center gap-2.5 sm:gap-3">
           {showBackButton && (
@@ -133,53 +135,58 @@ const Nav = () => {
 };
 
 const AppContent = () => {
+  const location = useLocation();
+  const isChatRoute = location.pathname.startsWith('/chat/');
+
   return (
-    <Router>
-      <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text-primary)] transition-colors duration-200">
-        <Nav />
-        <main className="flex-1 w-full">
-          <Routes>
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/login" element={<LoginPage />} />
-            <Route path="/register" element={<RegisterPage />} />
-            
-            <Route path="/dashboard" element={
-              <ProtectedRoute>
-                <DashboardPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/upload" element={
-              <ProtectedRoute>
-                <UploadPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/analysis/:analysisId" element={
-              <ProtectedRoute>
-                <AnalysisResultPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/chat/:documentId" element={
-              <ProtectedRoute>
-                <ChatPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/whatif/:documentId" element={
-              <ProtectedRoute>
-                <WhatIfPage />
-              </ProtectedRoute>
-            } />
-            <Route path="/settings" element={
-              <ProtectedRoute>
-                <SettingsPage />
-              </ProtectedRoute>
-            } />
-            
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </main>
-        <ToastContainer />
-      </div>
-    </Router>
+    <div className="min-h-screen flex flex-col bg-[var(--bg)] text-[var(--text-primary)] transition-colors duration-200">
+      <Nav />
+      <main className="flex-1 w-full">
+        <Routes>
+          <Route path="/" element={<LandingPage />} />
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+          <Route path="/privacy" element={<LegalPage type="privacy" />} />
+          <Route path="/terms" element={<LegalPage type="terms" />} />
+          <Route path="/faq" element={<LegalPage type="faq" />} />
+
+          <Route path="/dashboard" element={
+            <ProtectedRoute>
+              <DashboardPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/upload" element={
+            <ProtectedRoute>
+              <UploadPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/analysis/:analysisId" element={
+            <ProtectedRoute>
+              <AnalysisResultPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/chat/:documentId" element={
+            <ProtectedRoute>
+              <ChatPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/whatif/:documentId" element={
+            <ProtectedRoute>
+              <WhatIfPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/settings" element={
+            <ProtectedRoute>
+              <SettingsPage />
+            </ProtectedRoute>
+          } />
+
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+      {!isChatRoute && <Footer />}
+      <ToastContainer />
+    </div>
   );
 };
 
@@ -187,7 +194,9 @@ function App() {
   return (
     <AuthProvider>
       <ThemeProvider>
-        <AppContent />
+        <Router>
+          <AppContent />
+        </Router>
       </ThemeProvider>
     </AuthProvider>
   );
