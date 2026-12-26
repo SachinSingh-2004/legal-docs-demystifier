@@ -206,12 +206,12 @@ const DashboardPage = () => {
                               <span className={`risk-badge ${getRiskColor(an.riskLevel)}`}>
                                 {an.riskLevel} Risk
                               </span>
-                              <span className="text-xs font-bold text-[var(--text-muted)] bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded capitalize">
+                              <span className="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 px-2 py-0.5 rounded capitalize">
                                 {an.persona} View
                               </span>
                             </>
                           )}
-                          <span className="text-xs font-bold text-[var(--text-muted)] bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded uppercase">
+                          <span className="text-xs font-semibold text-slate-700 bg-slate-100 border border-slate-200 dark:bg-slate-700 dark:text-slate-100 dark:border-slate-600 px-2 py-0.5 rounded uppercase">
                             {an.language}
                           </span>
                         </div>

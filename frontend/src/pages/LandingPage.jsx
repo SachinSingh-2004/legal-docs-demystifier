@@ -121,13 +121,13 @@ const LandingPage = () => {
       </section>
 
       {/* Bottom CTA */}
-      <section className="section bg-slate-900 text-white text-center py-16">
+      <section className="section gradient-hero text-white text-center py-16">
         <div className="container-md flex flex-col items-center">
           <h2 className="font-display font-bold mb-4 text-white">Protect Yourself From Bad Terms</h2>
-          <p className="text-sm text-slate-400 max-w-xl mb-6">
+          <p className="text-sm text-blue-100 max-w-xl mb-6">
             Ensure you understand every liability, date, and hidden cost before signing. Demystifier simplifies legal talk so anyone can understand.
           </p>
-          <Link to="/register" className="btn btn-primary btn-lg bg-blue-600 hover:bg-blue-700 text-white border-none flex items-center gap-2">
+          <Link to="/register" className="btn btn-lg bg-white hover:bg-blue-50 text-blue-900 font-bold border-none shadow-lg flex items-center gap-2">
             Get Started Now <ArrowRight size={16} />
           </Link>
         </div>

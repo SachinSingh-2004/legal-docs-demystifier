@@ -135,43 +135,43 @@ const AnalysisResultPage = () => {
       </div>
 
       {/* Metadata Card */}
-      <div className="card p-6 mb-8 bg-slate-900 text-white border-none flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+      <div className="card p-6 mb-8 bg-gradient-to-r from-blue-900 via-blue-800 to-indigo-700 text-white border-none shadow-lg flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
         <div>
           <div className="flex items-center gap-2 flex-wrap">
             <span className={`risk-badge ${getRiskBadge(analysis.riskLevel)}`}>
               {analysis.riskLevel} Risk
             </span>
-            <span className="text-xs bg-slate-800 text-slate-300 font-bold px-2 py-0.5 rounded capitalize">
+            <span className="text-xs bg-white/15 border border-white/25 text-white font-semibold px-2.5 py-0.5 rounded-full capitalize">
               {analysisRecord.persona} view
             </span>
-            <span className="text-xs bg-slate-800 text-slate-300 font-bold px-2 py-0.5 rounded uppercase">
+            <span className="text-xs bg-white/15 border border-white/25 text-white font-semibold px-2.5 py-0.5 rounded-full uppercase">
               {currentLang}
             </span>
           </div>
-          <h2 className="font-display font-bold mt-2 text-white">{documentId.fileName}</h2>
-          <p className="text-xs text-slate-400 mt-1 font-medium">
+          <h2 className="font-display font-bold mt-2.5 text-white">{documentId.fileName}</h2>
+          <p className="text-xs text-blue-100 mt-1 font-medium">
             Category: {analysis.documentType || 'General Contract'} • Confidence Score: {((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%
           </p>
         </div>
 
-        <div className="flex items-center gap-4 bg-slate-800 p-4 rounded-lg w-full md:w-auto">
+        <div className="flex items-center gap-5 bg-white/15 backdrop-blur-sm border border-white/20 p-4 rounded-xl w-full md:w-auto">
           {isResume && analysis.atsScore !== null && (
             <>
               <div className="text-center flex-1 md:flex-none">
-                <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">ATS Score</p>
-                <p className={`font-bold text-sm mt-0.5 ${analysis.atsScore >= 80 ? 'text-green-400' : analysis.atsScore >= 60 ? 'text-yellow-400' : 'text-red-400'}`}>{analysis.atsScore}%</p>
+                <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">ATS Score</p>
+                <p className={`font-bold text-sm mt-0.5 ${analysis.atsScore >= 80 ? 'text-emerald-200' : analysis.atsScore >= 60 ? 'text-amber-200' : 'text-rose-200'}`}>{analysis.atsScore}%</p>
               </div>
-              <div className="w-px h-8 bg-slate-700"></div>
+              <div className="w-px h-8 bg-white/25"></div>
             </>
           )}
           <div className="text-center flex-1 md:flex-none">
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Analysis Status</p>
-            <p className="font-bold text-sm text-green-400 mt-0.5">READY</p>
+            <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">Analysis Status</p>
+            <p className="font-bold text-sm text-emerald-200 mt-0.5">READY</p>
           </div>
-          <div className="w-px h-8 bg-slate-700"></div>
+          <div className="w-px h-8 bg-white/25"></div>
           <div className="text-center flex-1 md:flex-none">
-            <p className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Confidence</p>
-            <p className="font-bold text-sm text-blue-400 mt-0.5">{((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%</p>
+            <p className="text-[10px] text-blue-100 uppercase font-bold tracking-wider">Confidence</p>
+            <p className="font-bold text-sm text-sky-200 mt-0.5">{((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%</p>
           </div>
         </div>
       </div>
@@ -253,7 +253,13 @@ const AnalysisResultPage = () => {
                 <div key={i} className={`clause-card ${getClauseBorder(cls.importance)}`}>
                   <div className="flex justify-between items-start gap-4">
                     <h4 className="font-bold text-sm text-[var(--text-primary)]">{cls.title || 'Clause'}</h4>
-                    <span className="text-[10px] font-bold uppercase bg-slate-200 dark:bg-slate-700 px-2 py-0.5 rounded">
+                    <span className={`text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full whitespace-nowrap ${
+                      (cls.importance || '').toLowerCase() === 'high'
+                        ? 'bg-red-100 text-red-800 border border-red-200 dark:bg-red-900/40 dark:text-red-200 dark:border-red-800/60'
+                        : (cls.importance || '').toLowerCase() === 'medium'
+                        ? 'bg-amber-100 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800/60'
+                        : 'bg-emerald-100 text-emerald-800 border border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-200 dark:border-emerald-800/60'
+                    }`}>
                       {cls.importance} importance
                     </span>
                   </div>
