@@ -43,14 +43,17 @@ router.post('/:documentId', protect, async (req, res) => {
       return res.status(400).json({ error: 'Question is required' });
     }
 
-    // 1. Verify document ownership
-    const document = await Document.findById(documentId);
+    // 1. Verify document ownership and fetch existing chat session in parallel
+    const [document, existingChat] = await Promise.all([
+      Document.findById(documentId),
+      Chat.findOne({ documentId, userId: req.user.id })
+    ]);
+
     if (!document || document.userId.toString() !== req.user.id) {
       return res.status(404).json({ error: 'Document not found or access denied' });
     }
 
-    // 2. Fetch existing chat history or create new session
-    let chatSession = await Chat.findOne({ documentId, userId: req.user.id });
+    let chatSession = existingChat;
     if (!chatSession) {
       chatSession = await Chat.create({
         documentId,

@@ -7,6 +7,8 @@ class AIService {
     this.geminiModelName = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     this.openaiModelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
     this._geminiModelsCache = { key: null, models: [], expiresAt: 0 };
+    this._lastWorkingGeminiModel = null;
+    this._openAIDisabledUntil = 0;
   }
 
   getGeminiApiKey() {
@@ -150,15 +152,22 @@ class AIService {
     return msg.trim().slice(0, 180) || 'Unknown error';
   }
 
-  getGeminiModel(systemInstruction = '', modelName = null, temperature = 0.2) {
+  getGeminiModel(systemInstruction = '', modelName = null, temperature = 0.2, { maxOutputTokens = null, disableThinking = false } = {}) {
     const apiKey = this.getGeminiApiKey();
     if (!apiKey) return null;
     try {
       const genAI = new GoogleGenerativeAI(apiKey);
+      const generationConfig = { temperature };
+      if (maxOutputTokens) {
+        generationConfig.maxOutputTokens = maxOutputTokens;
+      }
+      if (disableThinking) {
+        generationConfig.thinkingConfig = { thinkingBudget: 0 };
+      }
       return genAI.getGenerativeModel({
         model: modelName || this.getGeminiModelCandidates()[0],
         ...(systemInstruction ? { systemInstruction } : {}),
-        generationConfig: { temperature }
+        generationConfig
       });
     } catch (err) {
       console.error('Error initializing Gemini model:', err.message);
@@ -167,45 +176,54 @@ class AIService {
   }
 
   /**
-   * Call Gemini with automatic live model discovery and fallback across available models.
+   * Call Gemini with automatic live model discovery, last-working-model cache,
+   * and optional fast non-thinking config for snappy chat responses.
    */
-  async callGemini(systemPrompt, userPrompt, { temperature = 0.2 } = {}) {
+  async callGemini(systemPrompt, userPrompt, { temperature = 0.2, maxOutputTokens = null, disableThinking = false } = {}) {
     const apiKey = this.getGeminiApiKey();
     if (!apiKey) {
       throw new Error('GEMINI_API_KEY not configured');
     }
 
-    const candidates = (await this.discoverGeminiModels(apiKey)).slice(0, 3);
+    const discovered = await this.discoverGeminiModels(apiKey);
+    // Try the last known fast working model first to skip wasted retries
+    const ordered = this._lastWorkingGeminiModel && discovered.includes(this._lastWorkingGeminiModel)
+      ? [this._lastWorkingGeminiModel, ...discovered.filter(m => m !== this._lastWorkingGeminiModel)]
+      : discovered;
+    const candidates = ordered.slice(0, 3);
     let lastErr = null;
 
     for (const modelName of candidates) {
       try {
-        const model = this.getGeminiModel(systemPrompt, modelName, temperature);
+        const model = this.getGeminiModel(systemPrompt, modelName, temperature, { maxOutputTokens, disableThinking });
         if (!model) continue;
         const result = await this.withTimeout(
           model.generateContent(userPrompt),
-          10000,
+          12000,
           `Gemini ${modelName}`
         );
         const text = result?.response?.text?.();
         if (text && text.trim().length > 0) {
+          this._lastWorkingGeminiModel = modelName;
           return text;
         }
         throw new Error(`Empty response from ${modelName}`);
       } catch (err) {
         const msg = err?.message || '';
-        // Retry once without systemInstruction if the model rejects developer instructions
-        if (/Developer instruction is not enabled|system[_ ]?instruction/i.test(msg)) {
+        // Retry once without thinkingConfig or systemInstruction if the model rejects them
+        if (/thinking|Developer instruction is not enabled|system[_ ]?instruction|Unknown name/i.test(msg)) {
           try {
-            const plainModel = this.getGeminiModel('', modelName, temperature);
-            const combined = systemPrompt ? `${systemPrompt}\n\n${userPrompt}` : userPrompt;
+            const retrySys = /Developer instruction is not enabled|system[_ ]?instruction/i.test(msg) ? '' : systemPrompt;
+            const retryInput = retrySys ? userPrompt : (systemPrompt ? `${systemPrompt}\n\n${userPrompt}` : userPrompt);
+            const fallbackModel = this.getGeminiModel(retrySys, modelName, temperature, { maxOutputTokens, disableThinking: false });
             const retryRes = await this.withTimeout(
-              plainModel.generateContent(combined),
-              10000,
+              fallbackModel.generateContent(retryInput),
+              12000,
               `Gemini ${modelName}`
             );
             const retryText = retryRes?.response?.text?.();
             if (retryText && retryText.trim().length > 0) {
+              this._lastWorkingGeminiModel = modelName;
               return retryText;
             }
           } catch (retryErr) {
@@ -214,7 +232,6 @@ class AIService {
         }
         lastErr = err;
         console.warn(`Gemini model "${modelName}" failed:`, err.message);
-        // Stop early on account/key errors so requests never hang across multiple retries
         if (/api[_\s-]?key.*(invalid|not valid|expired)|has been suspended|PERMISSION_DENIED|\b401\b|\b403\b|UNAUTHENTICATED/i.test(err.message || '')) {
           break;
         }
@@ -481,11 +498,11 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
    */
   async chatAboutDocument(question, fullDocumentText, conversationHistory = [], fileName = 'uploaded document') {
     const historyText = conversationHistory
-      .slice(-8)
-      .map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.content}`)
+      .slice(-4)
+      .map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.content || '').slice(0, 500)}`)
       .join('\n');
 
-    const safeDocumentText = (fullDocumentText || '').slice(0, 30000);
+    const safeDocumentText = (fullDocumentText || '').slice(0, 14000);
 
     const systemPrompt = `You are an expert document analyst and conversational AI assistant (comparable to top-tier assistants like Claude and ChatGPT) helping the user analyze "${fileName}".
 
@@ -524,17 +541,28 @@ Provide a clear, factually accurate, and directly helpful answer.`;
     for (const provider of providers) {
       if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
         try {
-          return await this.callGemini(systemPrompt, userPrompt, { temperature: 0.3 });
+          return await this.callGemini(systemPrompt, userPrompt, {
+            temperature: 0.3,
+            maxOutputTokens: 750,
+            disableThinking: true
+          });
         } catch (err) {
           const reason = this.sanitizeAIError(err);
           errors.push(`Gemini: ${reason}`);
           console.warn('Gemini Chat failed, trying next provider...', err.message);
         }
       } else if (provider === 'openai' && process.env.OPENAI_API_KEY) {
+        if (Date.now() < this._openAIDisabledUntil) {
+          errors.push('OpenAI: Quota cooldown (skipped for speed)');
+          continue;
+        }
         try {
           // expectJson = false is critical so OpenAI accepts natural chat responses
           return await this.callOpenAI(systemPrompt, userPrompt, false);
         } catch (err) {
+          if (/insufficient_quota|\b429\b/i.test(err.message || '')) {
+            this._openAIDisabledUntil = Date.now() + 10 * 60 * 1000;
+          }
           const reason = this.sanitizeAIError(err);
           errors.push(`OpenAI: ${reason}`);
           console.warn('OpenAI Chat failed, trying next provider...', err.message);

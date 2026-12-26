@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
-import { Sun, Moon, LogOut, User, Folder, UploadCloud, ArrowLeft } from 'lucide-react';
+import { Sun, Moon, LogOut, User, Folder, UploadCloud, ArrowLeft, HelpCircle } from 'lucide-react';
 
 // Import Pages
 import LandingPage from './pages/LandingPage';
@@ -16,6 +16,7 @@ import WhatIfPage from './pages/WhatIfPage';
 import SettingsPage from './pages/SettingsPage';
 import LegalPage from './pages/LegalPage';
 import Footer from './components/Footer';
+import HelpWidget from './components/HelpWidget';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -103,6 +104,15 @@ const Nav = () => {
         </div>
         
         <div className="nav-actions">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event('open-help-modal'))}
+            className="nav-btn flex items-center gap-1.5"
+            aria-label="Help & Support"
+            title="Help & Support"
+          >
+            <HelpCircle size={17} /> <span className="hidden md:inline">Help</span>
+          </button>
           <button onClick={toggleTheme} className="nav-btn btn-icon flex items-center justify-center" aria-label="Toggle theme">
             {theme === 'light' ? <Moon size={18} /> : <Sun size={18} />}
           </button>
@@ -185,6 +195,7 @@ const AppContent = () => {
         </Routes>
       </main>
       {!isChatRoute && <Footer />}
+      <HelpWidget />
       <ToastContainer />
     </div>
   );

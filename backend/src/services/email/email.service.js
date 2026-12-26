@@ -127,7 +127,7 @@ const buildWelcomeEmailHtml = ({ name, appUrl }) => {
   </html>`;
 };
 
-const sendEmail = async ({ toEmail, toName = '', subject, html, text }) => {
+const sendEmail = async ({ toEmail, toName = '', subject, html, text, replyToEmail = '', replyToName = '' }) => {
   const cfg = getEmailConfig();
   if (!cfg.provider) {
     const err = new Error('Email service is not configured on the server yet. Please add BREVO_API_KEY (or RESEND_API_KEY) and EMAIL_FROM in Render Environment Variables.');
@@ -142,19 +142,24 @@ const sendEmail = async ({ toEmail, toName = '', subject, html, text }) => {
       throw err;
     }
 
+    const payload = {
+      sender: { name: cfg.fromName, email: cfg.fromEmail },
+      to: [{ email: toEmail, name: toName || undefined }],
+      subject,
+      htmlContent: html,
+      textContent: text
+    };
+    if (replyToEmail) {
+      payload.replyTo = { email: replyToEmail, name: replyToName || undefined };
+    }
+
     const res = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'api-key': cfg.apiKey
       },
-      body: JSON.stringify({
-        sender: { name: cfg.fromName, email: cfg.fromEmail },
-        to: [{ email: toEmail, name: toName || undefined }],
-        subject,
-        htmlContent: html,
-        textContent: text
-      })
+      body: JSON.stringify(payload)
     });
 
     if (!res.ok) {
@@ -169,19 +174,24 @@ const sendEmail = async ({ toEmail, toName = '', subject, html, text }) => {
     ? (cfg.fromEmail.includes('<') ? cfg.fromEmail : `${cfg.fromName} <${cfg.fromEmail}>`)
     : `${cfg.fromName} <onboarding@resend.dev>`;
 
+  const resendPayload = {
+    from: fromField,
+    to: [toEmail],
+    subject,
+    html,
+    text
+  };
+  if (replyToEmail) {
+    resendPayload.reply_to = replyToEmail;
+  }
+
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'Authorization': `Bearer ${cfg.apiKey}`
     },
-    body: JSON.stringify({
-      from: fromField,
-      to: [toEmail],
-      subject,
-      html,
-      text
-    })
+    body: JSON.stringify(resendPayload)
   });
 
   if (!res.ok) {
@@ -206,8 +216,56 @@ const sendWelcomeEmail = async (toEmail, userName = '') => {
   return sendEmail({ toEmail, toName: userName, subject, html, text });
 };
 
+const sendSupportQuery = async ({ name, email, topic = 'General Question', message }) => {
+  const cfg = getEmailConfig();
+  const supportInbox = (process.env.SUPPORT_EMAIL || cfg.fromEmail || 'sachinsingh7119@gmail.com').trim();
+  const esc = (s) => String(s || '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const subject = `[Support: ${topic}] New query from ${name || email}`;
+  const html = `
+  <!DOCTYPE html>
+  <html>
+    <body style="margin:0;padding:0;background-color:#f3f7f6;font-family:Inter,Arial,sans-serif;color:#09201e;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding:24px 16px;">
+        <tr>
+          <td align="center">
+            <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d3e2de;">
+              <tr>
+                <td style="background:linear-gradient(135deg,#042f2e 0%,#0f766e 100%);padding:22px 28px;border-bottom:3px solid #f59e0b;">
+                  <h2 style="margin:0;color:#ffffff;font-size:18px;">💬 New Help Desk Query</h2>
+                  <p style="margin:4px 0 0;color:#ccfbf1;font-size:12px;">Topic: ${esc(topic)}</p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:24px 28px;font-size:14px;line-height:1.6;">
+                  <p style="margin:0 0 8px;"><strong>From:</strong> ${esc(name)} (&lt;${esc(email)}&gt;)</p>
+                  <p style="margin:0 0 16px;"><strong>Topic:</strong> ${esc(topic)}</p>
+                  <div style="background:#f0fdfa;border-left:4px solid #0f766e;padding:14px 16px;border-radius:6px;white-space:pre-wrap;color:#09201e;">${esc(message)}</div>
+                  <p style="margin:18px 0 0;font-size:12px;color:#658480;">Hit <strong>Reply</strong> in your inbox to respond directly to ${esc(email)}.</p>
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>`;
+
+  const text = `New Help Desk Query\nTopic: ${topic}\nFrom: ${name} <${email}>\n\n${message}`;
+  return sendEmail({
+    toEmail: supportInbox,
+    toName: 'Legal Docs Demystifier Support',
+    subject,
+    html,
+    text,
+    replyToEmail: email,
+    replyToName: name
+  });
+};
+
 module.exports = {
   isEmailConfigured,
   sendPasswordResetOTP,
-  sendWelcomeEmail
+  sendWelcomeEmail,
+  sendSupportQuery
 };

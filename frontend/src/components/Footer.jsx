@@ -67,7 +67,7 @@ const Footer = () => {
               <li><Link to="/privacy" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Privacy Policy</Link></li>
               <li><Link to="/terms" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Terms of Service</Link></li>
               <li>
-                <a href="mailto:support@legaldocsdemystifier.app" className="inline-flex items-center gap-1.5 hover:text-teal-700 dark:hover:text-teal-400 transition">
+                <a href="mailto:sachinsingh7119@gmail.com" className="inline-flex items-center gap-1.5 hover:text-teal-700 dark:hover:text-teal-400 transition">
                   <Mail size={12} /> Contact Support
                 </a>
               </li>
