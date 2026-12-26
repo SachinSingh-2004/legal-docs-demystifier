@@ -217,7 +217,7 @@ const sendWelcomeEmail = async (toEmail, userName = '') => {
 };
 
 const sendSupportQuery = async ({ name, email, topic = 'General Question', message }) => {
-  const supportInbox = (process.env.SUPPORT_EMAIL || 'legadocsdemystifier@gmail.com').trim();
+  const supportInbox = (process.env.SUPPORT_EMAIL || 'legaldocsdemystifier@gmail.com').trim();
   const esc = (s) => String(s || '').replace(/[<>&"']/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;', "'": '&#39;' }[c]));
 
   const subject = `[Support: ${topic}] New query from ${name || email}`;
