@@ -1,8 +1,56 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { FileText, ShieldAlert, AlertTriangle, Calendar, DollarSign, HelpCircle, Layers, MessageSquare, ArrowLeft, Languages, ClipboardList, CheckCircle, Info, Printer, Copy, Check } from 'lucide-react';
+import { FileText, ShieldAlert, AlertTriangle, Calendar, DollarSign, HelpCircle, Layers, MessageSquare, ArrowLeft, Languages, ClipboardList, CheckCircle, Info, Printer, Copy, Check, Sparkles, ChevronDown, ChevronUp, ArrowUpRight } from 'lucide-react';
 import toast from '../utils/toast';
+import MarkdownMessage from '../components/MarkdownMessage';
+
+/**
+ * Split dense plain-text paragraphs into readable 2-sentence blocks
+ * while preserving decimals/extensions like 8.2, Node.js, B.Tech, Next.js.
+ */
+const splitIntoReadableParagraphs = (rawText) => {
+  if (!rawText) return [];
+  const text = String(rawText).trim();
+  if (text.includes('\n\n') || /^(\s*[-*•#]|\d+\.)/m.test(text)) {
+    return [text];
+  }
+  const sentences = text.split(/(?<=[.!?])\s+(?=[A-Z])/).map(s => s.trim()).filter(Boolean);
+  if (sentences.length <= 2) return [text];
+  const chunks = [];
+  for (let i = 0; i < sentences.length; i += 2) {
+    chunks.push(sentences.slice(i, i + 2).join(' '));
+  }
+  return chunks;
+};
+
+/**
+ * Parse "**Question?** Answer..." or "**Heading:** Body..." blocks into clean Q&A tiles.
+ */
+const parseStructuredBlocks = (rawText) => {
+  if (!rawText) return { intro: '', items: [] };
+  const normalized = String(rawText).replace(/\r\n/g, '\n').trim();
+  const blocks = normalized.split(/\n{2,}/).map(b => b.trim()).filter(Boolean);
+
+  let intro = '';
+  const items = [];
+
+  for (const block of blocks) {
+    const qaMatch = block.match(/^\*{2}([^*]+?)\*{2}\s*([\s\S]+)$/);
+    if (qaMatch) {
+      items.push({
+        heading: qaMatch[1].replace(/:\s*$/, '').trim(),
+        body: qaMatch[2].trim()
+      });
+    } else if (items.length === 0 && !intro) {
+      intro = block;
+    } else {
+      items.push({ heading: '', body: block });
+    }
+  }
+
+  return { intro, items };
+};
 
 const AnalysisResultPage = () => {
   const { analysisId } = useParams();
@@ -15,6 +63,7 @@ const AnalysisResultPage = () => {
   const [currentLang, setCurrentLang] = useState('en');
   const [checkedItems, setCheckedItems] = useState({});
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const [expandSummary, setExpandSummary] = useState(false);
 
   const toggleCheck = (idx) => {
     setCheckedItems(prev => ({ ...prev, [idx]: !prev[idx] }));
@@ -241,51 +290,235 @@ const AnalysisResultPage = () => {
       </div>
 
       {/* Tab Content 1: Overview Summary */}
-      {activeTab === 'summary' && (
-        <div className="space-y-6">
-          <div className="grid-2">
-            <div className="card p-6">
-              <h3 className="font-display font-semibold text-sm mb-4 text-[var(--text-primary)] flex items-center gap-2">
-                <ClipboardList size={18} className="text-teal-500" />
-                Executive Summary
-              </h3>
-              <p className="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-line font-medium">
-                {analysis.executiveSummary || 'No summary available.'}
-              </p>
-            </div>
-            
-            <div className="card p-6">
-              <h3 className="font-display font-semibold text-sm mb-4 text-[var(--text-primary)] flex items-center gap-2">
-                <Info size={18} className="text-teal-500" />
-                Plain Language Breakdown
-              </h3>
-              <p className="text-sm text-[var(--text-primary)] leading-relaxed whitespace-pre-line font-medium">
-                {analysis.plainLanguageSummary || 'No breakdown details generated.'}
-              </p>
-            </div>
-          </div>
+      {activeTab === 'summary' && (() => {
+        const execText = analysis.executiveSummary || 'No summary available.';
+        const execParagraphs = splitIntoReadableParagraphs(execText);
+        const execLead = execParagraphs[0] || '';
+        const execRest = execParagraphs.slice(1);
+        const hasLongExec = execRest.length > 2;
+        const visibleExecRest = !hasLongExec || expandSummary ? execRest : execRest.slice(0, 2);
 
-          {/* Recommendations Card */}
-          <div className="card p-6">
-            <h3 className="font-display font-semibold text-sm mb-4 text-[var(--text-primary)] flex items-center gap-2">
-              <CheckCircle size={18} className="text-green-500" />
-              Recommendations & Action Items
-            </h3>
-            {analysis.recommendations && analysis.recommendations.length > 0 ? (
-              <div className="grid-2 gap-4">
-                {analysis.recommendations.map((rec, i) => (
-                  <div key={i} className="p-4 bg-[var(--surface-2)] rounded border-l-4 border-green-500 text-xs">
-                    <p className="font-bold text-[var(--text-primary)] mb-1">{rec.action}</p>
-                    <p className="text-[var(--text-secondary)] leading-relaxed">{rec.rationale}</p>
-                  </div>
-                ))}
+        const plainParsed = parseStructuredBlocks(analysis.plainLanguageSummary || '');
+        const hasStructuredPlain = plainParsed.items.some(it => !!it.heading);
+
+        const recCount = analysis.recommendations?.length || 0;
+        const skillCount = analysis.extractedSkills?.length || 0;
+        const clauseCount = analysis.importantClauses?.length || 0;
+        const flagCount = analysis.redFlags?.length || 0;
+
+        return (
+          <div className="space-y-6">
+            {/* Quick Snapshot Strip */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+              <div className="card p-4 border border-[var(--border)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Document Type</p>
+                <p className="font-display font-bold text-sm text-[var(--text-primary)] truncate" title={analysis.documentType || 'General Document'}>
+                  {analysis.documentType || 'General Document'}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 capitalize">{analysisRecord.persona} view • {currentLang.toUpperCase()}</p>
               </div>
-            ) : (
-              <p className="text-xs text-[var(--text-muted)] italic">No recommendations identified.</p>
-            )}
+
+              {isResume ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('ats')}
+                  className="card p-4 border border-[var(--border)] text-left hover:border-teal-400 transition cursor-pointer bg-[var(--surface)]"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">ATS Score</p>
+                    <ArrowUpRight size={13} className="text-teal-600" />
+                  </div>
+                  <p className={`font-display font-extrabold text-xl ${
+                    (analysis.atsScore || 0) >= 80 ? 'text-emerald-600' : (analysis.atsScore || 0) >= 60 ? 'text-amber-600' : 'text-rose-600'
+                  }`}>
+                    {analysis.atsScore !== null && analysis.atsScore !== undefined ? `${analysis.atsScore}%` : '—'}
+                  </p>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">View ATS feedback</p>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setActiveTab('flags')}
+                  className="card p-4 border border-[var(--border)] text-left hover:border-teal-400 transition cursor-pointer bg-[var(--surface)]"
+                >
+                  <div className="flex items-center justify-between mb-1">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Red Flags</p>
+                    <ArrowUpRight size={13} className="text-rose-500" />
+                  </div>
+                  <p className="font-display font-extrabold text-xl text-[var(--text-primary)]">{flagCount}</p>
+                  <p className="text-[11px] text-[var(--text-secondary)] mt-0.5 capitalize">{analysis.riskLevel || 'low'} overall risk</p>
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setActiveTab(isResume ? 'skills' : 'clauses')}
+                className="card p-4 border border-[var(--border)] text-left hover:border-teal-400 transition cursor-pointer bg-[var(--surface)]"
+              >
+                <div className="flex items-center justify-between mb-1">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                    {isResume ? 'Extracted Skills' : 'Key Clauses'}
+                  </p>
+                  <ArrowUpRight size={13} className="text-teal-600" />
+                </div>
+                <p className="font-display font-extrabold text-xl text-[var(--text-primary)]">
+                  {isResume ? skillCount : clauseCount}
+                </p>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">
+                  {isResume ? 'Tap to view skills' : 'Tap to inspect clauses'}
+                </p>
+              </button>
+
+              <div className="card p-4 border border-[var(--border)]">
+                <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Action Items</p>
+                <p className="font-display font-extrabold text-xl text-[var(--text-primary)]">{recCount}</p>
+                <p className="text-[11px] text-[var(--text-secondary)] mt-0.5">Recommended steps</p>
+              </div>
+            </div>
+
+            {/* Executive Summary + Plain Language Grid */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+              {/* Executive Summary Card */}
+              <div className="card p-6 border border-[var(--border)]">
+                <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[var(--border)]">
+                  <h3 className="font-display font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-lg bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300 flex items-center justify-center">
+                      <ClipboardList size={16} />
+                    </span>
+                    Executive Summary
+                  </h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-teal-50 text-teal-800 border border-teal-200 dark:bg-teal-900/30 dark:text-teal-200 dark:border-teal-800/60">
+                    Key Brief
+                  </span>
+                </div>
+
+                {/* Highlighted Lead Takeaway */}
+                {execLead && (
+                  <div className="p-4 mb-4 rounded-xl bg-teal-50/80 dark:bg-teal-950/35 border-l-4 border-teal-600">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 mb-1 flex items-center gap-1">
+                      <Sparkles size={11} /> Snapshot Takeaway
+                    </p>
+                    <MarkdownMessage content={execLead} />
+                  </div>
+                )}
+
+                {/* Readable Chunked Paragraphs */}
+                {visibleExecRest.length > 0 && (
+                  <div className="space-y-3">
+                    {visibleExecRest.map((para, idx) => (
+                      <div key={idx} className="text-[13.5px] leading-relaxed text-[var(--text-secondary)]">
+                        <MarkdownMessage content={para} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {hasLongExec && (
+                  <button
+                    type="button"
+                    onClick={() => setExpandSummary(prev => !prev)}
+                    className="no-print mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-teal-700 dark:text-teal-400 hover:underline bg-transparent cursor-pointer"
+                  >
+                    {expandSummary ? (
+                      <>Show less <ChevronUp size={14} /></>
+                    ) : (
+                      <>Read full summary ({execRest.length - 2} more sections) <ChevronDown size={14} /></>
+                    )}
+                  </button>
+                )}
+              </div>
+
+              {/* Plain Language Breakdown Card */}
+              <div className="card p-6 border border-[var(--border)]">
+                <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[var(--border)]">
+                  <h3 className="font-display font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                    <span className="w-8 h-8 rounded-lg bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 flex items-center justify-center">
+                      <Info size={16} />
+                    </span>
+                    Plain Language Breakdown
+                  </h3>
+                  <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800/60">
+                    Easy Read
+                  </span>
+                </div>
+
+                {!analysis.plainLanguageSummary ? (
+                  <p className="text-xs text-[var(--text-muted)] italic">No breakdown details generated.</p>
+                ) : hasStructuredPlain ? (
+                  <div className="space-y-3">
+                    {plainParsed.intro && (
+                      <div className="p-3.5 rounded-xl bg-[var(--surface-2)] text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed">
+                        <MarkdownMessage content={plainParsed.intro} />
+                      </div>
+                    )}
+                    {plainParsed.items.map((item, idx) => (
+                      <div
+                        key={idx}
+                        className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] border-l-4 border-l-teal-500"
+                      >
+                        {item.heading && (
+                          <h4 className="font-display font-bold text-xs sm:text-[13px] text-teal-900 dark:text-teal-300 mb-1.5">
+                            {item.heading}
+                          </h4>
+                        )}
+                        <MarkdownMessage content={item.body} />
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {splitIntoReadableParagraphs(analysis.plainLanguageSummary).map((para, idx) => (
+                      <MarkdownMessage key={idx} content={para} />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Recommendations Card */}
+            <div className="card p-6 border border-[var(--border)]">
+              <div className="flex items-center justify-between pb-3.5 mb-4 border-b border-[var(--border)]">
+                <h3 className="font-display font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+                  <span className="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 flex items-center justify-center">
+                    <CheckCircle size={16} />
+                  </span>
+                  Recommendations & Action Items
+                </h3>
+                {recCount > 0 && (
+                  <span className="text-[11px] font-bold text-[var(--text-muted)]">
+                    {recCount} priority {recCount === 1 ? 'step' : 'steps'}
+                  </span>
+                )}
+              </div>
+
+              {analysis.recommendations && analysis.recommendations.length > 0 ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {analysis.recommendations.map((rec, i) => (
+                    <div
+                      key={i}
+                      className="p-4 bg-[var(--surface-2)] rounded-xl border border-[var(--border)] hover:border-teal-400 transition flex items-start gap-3.5"
+                    >
+                      <span className="shrink-0 w-7 h-7 rounded-lg bg-brand-mesh text-white text-[11px] font-bold flex items-center justify-center shadow-sm">
+                        {String(i + 1).padStart(2, '0')}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="font-bold text-[13px] text-[var(--text-primary)] mb-1 leading-snug">
+                          {rec.action}
+                        </p>
+                        <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
+                          {rec.rationale}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-xs text-[var(--text-muted)] italic">No recommendations identified.</p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* Tab Content 2: Key Clauses */}
       {activeTab === 'clauses' && (

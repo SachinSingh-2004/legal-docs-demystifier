@@ -392,7 +392,7 @@ Strict Rules for Analysis:
      - Extract key clauses, financial obligations, important dates, and missing clauses.
      - Formulate a chronological day-to-day checkable task list of "actionItems".
      - Expose tricky, hidden, or non-standard provisions as "hiddenCaveats" (e.g. autodebits, hidden interest, termination penalties).
-10. Ensure both the "executiveSummary" and "plainLanguageSummary" are highly detailed and verbose (at least 250-400 words each), giving deep, meaningful explanations.
+10. Make "executiveSummary" concise, crisp, and scannable (120-180 words max): start with a 1-2 sentence takeaway followed by 3-5 short bullet points using "- **Label:** brief fact". Make "plainLanguageSummary" structured as 3-5 short Q&A sections separated by blank lines (e.g., "**Who is this for?** ...\n\n**What matters most?** ...\n\n**What should you check?** ..."), avoiding long dense walls of text.
 11. Fill fields that are completely irrelevant to the document type with appropriate null, empty arrays [], or empty objects {} (e.g., if it is a resume, return empty array for financialObligations; if it is a contract, return null for atsScore).`;
 
     const userPrompt = `DOCUMENT (filename: ${fileName}):
