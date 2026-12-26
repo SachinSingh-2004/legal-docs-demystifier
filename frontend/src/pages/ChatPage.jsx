@@ -1,11 +1,23 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { Send, FileText, ArrowLeft, MessageSquare, AlertCircle, Bookmark, Compass } from 'lucide-react';
+import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Compass, Sparkles, Copy, Check } from 'lucide-react';
 import toast from '../utils/toast';
+import MarkdownMessage from '../components/MarkdownMessage';
 
 const ChatPage = () => {
   const { documentId } = useParams();
+  const [copiedId, setCopiedId] = useState(null);
+
+  const handleCopy = async (text, id) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      toast.error('Could not copy text');
+    }
+  };
 
   const [document, setDocument] = useState(null);
   const [messages, setMessages] = useState([]);
@@ -155,36 +167,82 @@ const ChatPage = () => {
           <div className="chat-messages">
             {messages.map((msg, i) => {
               const isUser = msg.role === 'user';
+              const msgId = msg._id || i;
               const isOffline = !isUser && typeof msg.content === 'string' && msg.content.startsWith('[OFFLINE ANSWER]');
               const cleanContent = isOffline ? msg.content.replace(/^\[OFFLINE ANSWER\]\s*/i, '') : msg.content;
+
+              if (isUser) {
+                return (
+                  <div
+                    key={msgId}
+                    className="self-end max-w-[82%] px-4 py-3 rounded-2xl rounded-br-sm bg-gradient-to-r from-blue-800 to-blue-600 text-white shadow-sm text-[13.5px] leading-relaxed"
+                  >
+                    <p className="whitespace-pre-wrap font-medium">{msg.content}</p>
+                  </div>
+                );
+              }
+
               return (
-                <div
-                  key={msg._id || i}
-                  className={`chat-bubble ${isUser ? 'user' : 'assistant'}`}
-                >
-                  {isOffline && (
-                    <div className="mb-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800/60 text-[10px] font-bold uppercase tracking-wide">
-                      Offline Fallback • Check AI API Keys on Render
+                <div key={msgId} className="self-start w-full max-w-[92%] flex items-start gap-3">
+                  <div className="shrink-0 w-8 h-8 mt-1 rounded-xl bg-gradient-to-br from-blue-700 to-indigo-600 text-white flex items-center justify-center shadow-sm">
+                    <Sparkles size={15} />
+                  </div>
+                  <div className="flex-1 min-w-0 bg-[var(--surface)] border border-[var(--border)] rounded-2xl rounded-tl-sm p-4 sm:p-5 shadow-sm">
+                    <div className="flex items-center justify-between gap-2 mb-2.5 pb-2 border-b border-[var(--border)]">
+                      <span className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">
+                        Demystifier AI
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleCopy(cleanContent, msgId)}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-blue-700 hover:bg-blue-50 dark:text-slate-400 dark:hover:text-blue-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
+                        title="Copy answer"
+                      >
+                        {copiedId === msgId ? (
+                          <>
+                            <Check size={12} className="text-emerald-600" />
+                            <span className="text-emerald-600">Copied</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={12} />
+                            <span>Copy</span>
+                          </>
+                        )}
+                      </button>
                     </div>
-                  )}
-                  <p className="whitespace-pre-wrap">{cleanContent}</p>
-                  
-                  {/* Citations Excerpt */}
-                  {!isUser && msg.citations && msg.citations.length > 0 && (
-                    <div className="mt-4 pt-3 border-t border-slate-200 dark:border-slate-700">
-                      <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2 flex items-center gap-1">
-                        <Bookmark size={10} /> Cited Excerpts:
-                      </p>
-                      <div className="space-y-2">
-                        {msg.citations.map((cit, idx) => (
-                          <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800 rounded border-l-2 border-blue-500 text-[10px]">
-                            <p className="font-bold text-[var(--text-secondary)]">Page {cit.pageNumber || 'N/A'}:</p>
-                            <p className="italic text-[var(--text-muted)] mt-0.5 leading-relaxed">"{cit.text}"</p>
-                          </div>
-                        ))}
+
+                    {isOffline && (
+                      <div className="mb-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800/60 text-[10px] font-bold uppercase tracking-wide">
+                        Offline Fallback • Check AI API Keys on Render
                       </div>
-                    </div>
-                  )}
+                    )}
+
+                    {isOffline ? (
+                      <p className="whitespace-pre-wrap text-[13.5px] text-slate-700 dark:text-slate-200 leading-relaxed">
+                        {cleanContent}
+                      </p>
+                    ) : (
+                      <MarkdownMessage content={cleanContent} />
+                    )}
+
+                    {/* Citations Excerpt */}
+                    {msg.citations && msg.citations.length > 0 && (
+                      <div className="mt-4 pt-3 border-t border-[var(--border)]">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2 flex items-center gap-1">
+                          <Bookmark size={10} /> Source Excerpt
+                        </p>
+                        <div className="space-y-2">
+                          {msg.citations.map((cit, idx) => (
+                            <div key={idx} className="p-2.5 bg-slate-50 dark:bg-slate-800/70 rounded-lg border-l-2 border-blue-500 text-[11px]">
+                              <p className="font-bold text-slate-600 dark:text-slate-300">Page {cit.pageNumber || 'N/A'}</p>
+                              <p className="italic text-slate-500 dark:text-slate-400 mt-0.5 leading-relaxed">"{cit.text}"</p>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })}
