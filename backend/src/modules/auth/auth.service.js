@@ -39,6 +39,13 @@ const signup = async (userData) => {
     verificationToken
   });
 
+  // Send welcome email automatically for first-time registrations (non-blocking failure)
+  if (emailService.isEmailConfigured()) {
+    emailService.sendWelcomeEmail(user.email, user.name).catch((err) => {
+      console.warn('Welcome email could not be sent:', err.message);
+    });
+  }
+
   return {
     id: user._id,
     name: user.name,

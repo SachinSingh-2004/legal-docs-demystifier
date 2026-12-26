@@ -72,17 +72,68 @@ const buildResetEmailHtml = ({ name, otp }) => {
   </html>`;
 };
 
-const sendPasswordResetOTP = async (toEmail, otp, userName = '') => {
+const buildWelcomeEmailHtml = ({ name, appUrl }) => {
+  const safeName = (name || 'there').replace(/[<>&"']/g, '');
+  const safeUrl = (appUrl || 'https://legal-docs-demystifier.vercel.app').replace(/\/$/, '');
+  return `
+  <!DOCTYPE html>
+  <html>
+    <body style="margin:0;padding:0;background-color:#f3f7f6;font-family:Inter,Arial,sans-serif;color:#09201e;">
+      <table width="100%" cellpadding="0" cellspacing="0" style="padding:32px 16px;">
+        <tr>
+          <td align="center">
+            <table width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #d3e2de;box-shadow:0 10px 30px rgba(4,47,46,0.08);">
+              <tr>
+                <td style="background:linear-gradient(135deg,#042f2e 0%,#0f766e 100%);padding:32px;text-align:center;border-bottom:3px solid #f59e0b;">
+                  <h1 style="margin:0;color:#ffffff;font-size:22px;letter-spacing:-0.3px;">⚖️ Welcome to Legal Docs Demystifier</h1>
+                  <p style="margin:8px 0 0;color:#fde68a;font-size:13px;font-weight:600;">Your AI Legal & Contract Assistant is Ready</p>
+                </td>
+              </tr>
+              <tr>
+                <td style="padding:32px;">
+                  <p style="margin:0 0 12px;font-size:15px;">Hi <strong>${safeName}</strong>,</p>
+                  <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#365652;">
+                    Thank you for creating your account! You can now upload contracts, offer letters, rental deeds, NDAs, or resumes and understand every clause in plain language within seconds.
+                  </p>
+                  <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;margin:0 0 24px;">
+                    <tr>
+                      <td style="padding:18px 20px;font-size:13px;line-height:1.8;color:#0f4c4a;">
+                        <div>✅ <strong>Risk &amp; Red-Flag Audits</strong> — spot hidden penalties &amp; deadlines</div>
+                        <div>✅ <strong>AI Document Chat</strong> — ask follow-up questions with citations</div>
+                        <div>✅ <strong>What-If Simulator &amp; Hindi Translation</strong> — review with confidence</div>
+                      </td>
+                    </tr>
+                  </table>
+                  <div style="text-align:center;margin:0 0 20px;">
+                    <a href="${safeUrl}/login" style="display:inline-block;background:linear-gradient(135deg,#0f766e 0%,#059669 100%);color:#ffffff;text-decoration:none;font-weight:700;font-size:14px;padding:13px 28px;border-radius:10px;">
+                      Open Your Dashboard →
+                    </a>
+                  </div>
+                  <p style="margin:0;font-size:12px;color:#658480;line-height:1.6;text-align:center;">
+                    Questions? Just reply to this email or visit our Help &amp; FAQ page anytime.
+                  </p>
+                </td>
+              </tr>
+              <tr>
+                <td style="background:#f3f7f6;padding:16px 32px;text-align:center;font-size:11px;color:#658480;border-top:1px solid #d3e2de;">
+                  © ${new Date().getFullYear()} Legal Docs Demystifier • You received this because you registered an account
+                </td>
+              </tr>
+            </table>
+          </td>
+        </tr>
+      </table>
+    </body>
+  </html>`;
+};
+
+const sendEmail = async ({ toEmail, toName = '', subject, html, text }) => {
   const cfg = getEmailConfig();
   if (!cfg.provider) {
     const err = new Error('Email service is not configured on the server yet. Please add BREVO_API_KEY (or RESEND_API_KEY) and EMAIL_FROM in Render Environment Variables.');
     err.code = 'EMAIL_NOT_CONFIGURED';
     throw err;
   }
-
-  const subject = `${otp} is your Legal Docs Demystifier password reset code`;
-  const html = buildResetEmailHtml({ name: userName, otp });
-  const text = `Hi ${userName || 'there'},\n\nYour 6-digit password reset code for Legal Docs Demystifier is: ${otp}\n\nThis code expires in 15 minutes.\nIf you did not request this, you can safely ignore this email.`;
 
   if (cfg.provider === 'brevo') {
     if (!cfg.fromEmail) {
@@ -99,7 +150,7 @@ const sendPasswordResetOTP = async (toEmail, otp, userName = '') => {
       },
       body: JSON.stringify({
         sender: { name: cfg.fromName, email: cfg.fromEmail },
-        to: [{ email: toEmail, name: userName || undefined }],
+        to: [{ email: toEmail, name: toName || undefined }],
         subject,
         htmlContent: html,
         textContent: text
@@ -140,7 +191,23 @@ const sendPasswordResetOTP = async (toEmail, otp, userName = '') => {
   return { sent: true, provider: 'resend' };
 };
 
+const sendPasswordResetOTP = async (toEmail, otp, userName = '') => {
+  const subject = `${otp} is your Legal Docs Demystifier password reset code`;
+  const html = buildResetEmailHtml({ name: userName, otp });
+  const text = `Hi ${userName || 'there'},\n\nYour 6-digit password reset code for Legal Docs Demystifier is: ${otp}\n\nThis code expires in 15 minutes.\nIf you did not request this, you can safely ignore this email.`;
+  return sendEmail({ toEmail, toName: userName, subject, html, text });
+};
+
+const sendWelcomeEmail = async (toEmail, userName = '') => {
+  const appUrl = (process.env.FRONTEND_URL || 'https://legal-docs-demystifier.vercel.app').trim();
+  const subject = 'Welcome to Legal Docs Demystifier ⚖️';
+  const html = buildWelcomeEmailHtml({ name: userName, appUrl });
+  const text = `Hi ${userName || 'there'},\n\nWelcome to Legal Docs Demystifier! Your account is ready.\n\nUpload contracts, offer letters, rental deeds, or resumes to get instant risk audits, plain-language summaries, AI chat, and Hindi translations.\n\nGet started: ${appUrl}/login`;
+  return sendEmail({ toEmail, toName: userName, subject, html, text });
+};
+
 module.exports = {
   isEmailConfigured,
-  sendPasswordResetOTP
+  sendPasswordResetOTP,
+  sendWelcomeEmail
 };
