@@ -8,6 +8,7 @@ const fs = require('fs');
 const swaggerUi = require('swagger-ui-express');
 
 const connectDB = require('./src/config/db');
+const { ensureDBConnection, getDBStatus } = connectDB;
 const logger = require('./src/config/logger');
 const swaggerSpec = require('./src/config/swagger');
 
@@ -69,19 +70,26 @@ app.use('/uploads', express.static(uploadsDir));
 // Swagger Documentation Route
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
-// Mount routes
-app.use('/api/auth', authRoutes);
-app.use('/api/analyze', analyzeRoutes);
-app.use('/api/chat', chatRoutes);
-app.use('/api/whatif', whatifRoutes);
-app.use('/api/translation', translationRoutes);
+// Mount routes (ensure MongoDB is connected before serving DB-backed endpoints)
+app.use('/api/auth', ensureDBConnection, authRoutes);
+app.use('/api/analyze', ensureDBConnection, analyzeRoutes);
+app.use('/api/chat', ensureDBConnection, chatRoutes);
+app.use('/api/whatif', ensureDBConnection, whatifRoutes);
+app.use('/api/translation', ensureDBConnection, translationRoutes);
 
-// Health check
-app.get('/api/health', (req, res) => {
+// Health check (also useful for keeping Render + MongoDB Atlas warm via uptime monitors)
+app.get('/api/health', async (req, res) => {
+  let dbStatus = getDBStatus();
+  if (!dbStatus.connected) {
+    await connectDB();
+    dbStatus = getDBStatus();
+  }
+
   res.json({
-    status: 'ok',
+    status: dbStatus.connected ? 'ok' : 'degraded',
     version: '1.0.0',
     timestamp: new Date().toISOString(),
+    database: dbStatus,
     aiProviders: {
       gemini: !!process.env.GEMINI_API_KEY,
       openai: !!process.env.OPENAI_API_KEY

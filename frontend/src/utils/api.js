@@ -73,6 +73,16 @@ export async function apiFetch(url, options = {}) {
     let response = await fetch(url, options);
     response = makeResponseRobust(response);
 
+    // Retry once when backend reports database is still waking up after idle
+    if (response.status === 503 && !options._retriedDbWakeup) {
+      const errorJson = await response.clone().json().catch(() => ({}));
+      if (errorJson.code === 'DB_UNAVAILABLE') {
+        await new Promise((resolve) => setTimeout(resolve, 3000));
+        options._retriedDbWakeup = true;
+        response = makeResponseRobust(await fetch(url, options));
+      }
+    }
+
     // 2. Intercept 401 Unauthorized errors (expired token)
     if (response.status === 401) {
       const errorJson = await response.clone().json().catch(() => ({}));

@@ -27,6 +27,19 @@ const protect = async (req, res, next) => {
     if (err.name === 'TokenExpiredError') {
       return res.status(401).json({ error: 'Token expired', code: 'TOKEN_EXPIRED' });
     }
+    const msg = err.message || '';
+    if (
+      err.name === 'MongooseError' ||
+      err.name === 'MongoNetworkError' ||
+      err.name === 'MongoServerSelectionError' ||
+      msg.includes('buffering timed out') ||
+      msg.includes('ECONNREFUSED')
+    ) {
+      return res.status(503).json({
+        error: 'Database is waking up or temporarily unavailable. Please wait a few seconds and try again.',
+        code: 'DB_UNAVAILABLE'
+      });
+    }
     return res.status(401).json({ error: 'Token invalid' });
   }
 };
