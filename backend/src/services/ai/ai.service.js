@@ -8,6 +8,16 @@ class AIService {
     this.openaiModelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
   }
 
+  getGeminiApiKey() {
+    const key = (process.env.GEMINI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+    return key || null;
+  }
+
+  getOpenAIApiKey() {
+    const key = (process.env.OPENAI_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+    return key || null;
+  }
+
   getPrimaryProvider() {
     return (process.env.PRIMARY_AI_PROVIDER || this.primaryProvider || 'gemini').toLowerCase().trim();
   }
@@ -20,8 +30,8 @@ class AIService {
 
   sanitizeAIError(err) {
     const msg = (err && err.message) || String(err || 'Unknown error');
-    if (/api[_\s-]?key.*(invalid|not valid|expired|missing)|401|UNAUTHENTICATED/i.test(msg)) {
-      return 'Invalid or expired API key';
+    if (/api[_\s-]?key.*(invalid|not valid|expired|missing)|incorrect api key|401|UNAUTHENTICATED/i.test(msg)) {
+      return 'Invalid or expired API key (update in Render Environment Variables)';
     }
     if (/quota|rate[_\s-]?limit|429|RESOURCE_EXHAUSTED|insufficient_quota/i.test(msg)) {
       return 'API quota or rate limit exceeded';
@@ -39,9 +49,10 @@ class AIService {
   }
 
   getGeminiModel(systemInstruction = '', modelName = null, temperature = 0.2) {
-    if (!process.env.GEMINI_API_KEY) return null;
+    const apiKey = this.getGeminiApiKey();
+    if (!apiKey) return null;
     try {
-      const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+      const genAI = new GoogleGenerativeAI(apiKey);
       return genAI.getGenerativeModel({
         model: modelName || this.getGeminiModelCandidates()[0],
         ...(systemInstruction ? { systemInstruction } : {}),
@@ -57,7 +68,7 @@ class AIService {
    * Call Gemini with automatic fallback across available models.
    */
   async callGemini(systemPrompt, userPrompt, { temperature = 0.2 } = {}) {
-    if (!process.env.GEMINI_API_KEY) {
+    if (!this.getGeminiApiKey()) {
       throw new Error('GEMINI_API_KEY not configured');
     }
 
@@ -93,7 +104,8 @@ class AIService {
    * OpenAI rejects requests with HTTP 400 if json_object is set without the word "json" in messages.
    */
   async callOpenAI(systemPrompt, userPrompt, expectJson = true) {
-    if (!process.env.OPENAI_API_KEY) throw new Error('OPENAI_API_KEY not configured');
+    const apiKey = this.getOpenAIApiKey();
+    if (!apiKey) throw new Error('OPENAI_API_KEY not configured');
 
     const modelName = (process.env.OPENAI_MODEL || this.openaiModelName || 'gpt-4o-mini').trim();
     const payload = {
@@ -113,7 +125,7 @@ class AIService {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': `Bearer ${process.env.OPENAI_API_KEY}`
+        'Authorization': `Bearer ${apiKey}`
       },
       body: JSON.stringify(payload)
     });

@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
-import { Sun, Moon, LogOut, User, Folder, UploadCloud, HelpCircle, ShieldAlert } from 'lucide-react';
+import { Sun, Moon, LogOut, User, Folder, UploadCloud, ArrowLeft } from 'lucide-react';
 
 // Import Pages
 import LandingPage from './pages/LandingPage';
@@ -68,14 +68,37 @@ const ToastContainer = () => {
 const Nav = () => {
   const { user, logout } = useAuth();
   const { theme, toggleTheme } = useTheme();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const showBackButton = location.pathname !== '/';
+
+  const handleBack = () => {
+    if (window.history.length > 1) {
+      navigate(-1);
+    } else {
+      navigate(user ? '/dashboard' : '/');
+    }
+  };
 
   return (
     <nav className="nav">
       <div className="nav-inner">
-        <Link to="/" className="nav-brand">
-          <div className="nav-logo">⚖️</div>
-          <span className="nav-title font-display">Demystifier</span>
-        </Link>
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          {showBackButton && (
+            <button
+              onClick={handleBack}
+              className="nav-btn flex items-center gap-1.5"
+              aria-label="Go back"
+              title="Go back"
+            >
+              <ArrowLeft size={16} /> <span className="hidden sm:inline">Back</span>
+            </button>
+          )}
+          <Link to="/" className="nav-brand">
+            <div className="nav-logo">⚖️</div>
+            <span className="nav-title font-display">Demystifier</span>
+          </Link>
+        </div>
         
         <div className="nav-actions">
           <button onClick={toggleTheme} className="nav-btn btn-icon flex items-center justify-center" aria-label="Toggle theme">

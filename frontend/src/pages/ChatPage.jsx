@@ -154,12 +154,19 @@ const ChatPage = () => {
           <div className="chat-messages">
             {messages.map((msg, i) => {
               const isUser = msg.role === 'user';
+              const isOffline = !isUser && typeof msg.content === 'string' && msg.content.startsWith('[OFFLINE ANSWER]');
+              const cleanContent = isOffline ? msg.content.replace(/^\[OFFLINE ANSWER\]\s*/i, '') : msg.content;
               return (
                 <div
                   key={msg._id || i}
                   className={`chat-bubble ${isUser ? 'user' : 'assistant'}`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  {isOffline && (
+                    <div className="mb-2.5 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-200 dark:border-amber-800/60 text-[10px] font-bold uppercase tracking-wide">
+                      Offline Fallback • Check AI API Keys on Render
+                    </div>
+                  )}
+                  <p className="whitespace-pre-wrap">{cleanContent}</p>
                   
                   {/* Citations Excerpt */}
                   {!isUser && msg.citations && msg.citations.length > 0 && (
