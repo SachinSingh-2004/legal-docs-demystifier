@@ -64,22 +64,32 @@ export async function apiFetch(url, options = {}) {
     options.headers['Authorization'] = `Bearer ${accessToken}`;
   }
 
+  const { timeoutMs, ...fetchOptions } = options;
+
   // Set Content-Type default if body is not FormData
-  if (!(options.body instanceof FormData) && !options.headers['Content-Type']) {
-    options.headers['Content-Type'] = 'application/json';
+  if (!(fetchOptions.body instanceof FormData) && !fetchOptions.headers['Content-Type']) {
+    fetchOptions.headers['Content-Type'] = 'application/json';
+  }
+
+  let abortTimer;
+  let controller;
+  if (timeoutMs && !fetchOptions.signal) {
+    controller = new AbortController();
+    fetchOptions.signal = controller.signal;
+    abortTimer = setTimeout(() => controller.abort(), timeoutMs);
   }
 
   try {
-    let response = await fetch(url, options);
+    let response = await fetch(url, fetchOptions);
     response = makeResponseRobust(response);
 
     // Retry once when backend reports database is still waking up after idle
-    if (response.status === 503 && !options._retriedDbWakeup) {
+    if (response.status === 503 && !fetchOptions._retriedDbWakeup) {
       const errorJson = await response.clone().json().catch(() => ({}));
       if (errorJson.code === 'DB_UNAVAILABLE') {
         await new Promise((resolve) => setTimeout(resolve, 3000));
-        options._retriedDbWakeup = true;
-        response = makeResponseRobust(await fetch(url, options));
+        fetchOptions._retriedDbWakeup = true;
+        response = makeResponseRobust(await fetch(url, fetchOptions));
       }
     }
 
@@ -148,10 +158,15 @@ export async function apiFetch(url, options = {}) {
     return response;
   } catch (err) {
     console.error('Fetch error:', err);
+    if (err.name === 'AbortError') {
+      throw new Error('Request timed out. Please try again in a few seconds.');
+    }
     if (err.message === 'Failed to fetch') {
       throw new Error('Could not connect to the server. Please ensure the backend is running.');
     }
     throw err;
+  } finally {
+    if (abortTimer) clearTimeout(abortTimer);
   }
 }
 

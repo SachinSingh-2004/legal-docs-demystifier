@@ -36,21 +36,32 @@ class AIService {
     return [...new Set(fallbackModels.filter(Boolean))];
   }
 
+  withTimeout(promise, ms, label = 'Request') {
+    let timer;
+    const timeoutPromise = new Promise((_, reject) => {
+      timer = setTimeout(() => {
+        reject(new Error(`${label} timed out after ${Math.round(ms / 1000)}s`));
+      }, ms);
+      if (typeof timer.unref === 'function') timer.unref();
+    });
+    return Promise.race([promise, timeoutPromise]).finally(() => clearTimeout(timer));
+  }
+
   scoreGeminiModel(name) {
     const n = name.toLowerCase();
-    // Skip non-chat / specialized models
-    if (/(embedding|imagen|veo|tts|audio|live|aqa|bisect|robotics|computer-use|image-generation|deep-research|learnlm|whisper)/i.test(n)) {
+    // Skip non-chat / specialized / slow thinking models
+    if (/(embedding|imagen|veo|tts|audio|live|aqa|bisect|robotics|computer-use|image-generation|deep-research|learnlm|whisper|thinking)/i.test(n)) {
       return -1;
     }
     let score = 0;
     if (n.includes('gemini')) score += 100;
-    // Extract numeric version e.g. gemini-3.5-flash -> 3.5
+    // Prefer fast stable flash & flash-lite models first (avoid proxy timeouts)
+    if (n.includes('flash-lite')) score += 35;
+    else if (n.includes('flash')) score += 30;
+    else if (n.includes('pro')) score += 5;
     const verMatch = n.match(/gemini-(\d+(?:\.\d+)?)/);
-    if (verMatch) score += parseFloat(verMatch[1]) * 10;
-    if (n.includes('flash') && !n.includes('lite')) score += 30;
-    else if (n.includes('flash-lite')) score += 20;
-    else if (n.includes('pro')) score += 10;
-    if (n.includes('preview') || n.includes('exp')) score -= 8;
+    if (verMatch) score += parseFloat(verMatch[1]) * 5;
+    if (n.includes('preview') || n.includes('exp')) score -= 18;
     if (n.includes('latest')) score -= 2;
     return score;
   }
@@ -74,7 +85,7 @@ class AIService {
 
     try {
       const url = `https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(apiKey)}`;
-      const res = await fetch(url);
+      const res = await this.withTimeout(fetch(url), 6000, 'Gemini ListModels');
       if (!res.ok) {
         const errBody = await res.json().catch(() => ({}));
         const reason = errBody?.error?.message || res.statusText;
@@ -164,14 +175,18 @@ class AIService {
       throw new Error('GEMINI_API_KEY not configured');
     }
 
-    const candidates = (await this.discoverGeminiModels(apiKey)).slice(0, 6);
+    const candidates = (await this.discoverGeminiModels(apiKey)).slice(0, 3);
     let lastErr = null;
 
     for (const modelName of candidates) {
       try {
         const model = this.getGeminiModel(systemPrompt, modelName, temperature);
         if (!model) continue;
-        const result = await model.generateContent(userPrompt);
+        const result = await this.withTimeout(
+          model.generateContent(userPrompt),
+          10000,
+          `Gemini ${modelName}`
+        );
         const text = result?.response?.text?.();
         if (text && text.trim().length > 0) {
           return text;
@@ -184,7 +199,11 @@ class AIService {
           try {
             const plainModel = this.getGeminiModel('', modelName, temperature);
             const combined = systemPrompt ? `${systemPrompt}\n\n${userPrompt}` : userPrompt;
-            const retryRes = await plainModel.generateContent(combined);
+            const retryRes = await this.withTimeout(
+              plainModel.generateContent(combined),
+              10000,
+              `Gemini ${modelName}`
+            );
             const retryText = retryRes?.response?.text?.();
             if (retryText && retryText.trim().length > 0) {
               return retryText;
@@ -195,8 +214,8 @@ class AIService {
         }
         lastErr = err;
         console.warn(`Gemini model "${modelName}" failed:`, err.message);
-        // Stop early only if API key itself is invalid/unauthorized
-        if (/api[_\s-]?key.*(invalid|not valid|expired)|\b401\b|UNAUTHENTICATED/i.test(err.message || '')) {
+        // Stop early on account/key errors so requests never hang across multiple retries
+        if (/api[_\s-]?key.*(invalid|not valid|expired)|has been suspended|PERMISSION_DENIED|\b401\b|\b403\b|UNAUTHENTICATED/i.test(err.message || '')) {
           break;
         }
       }
@@ -228,14 +247,18 @@ class AIService {
       payload.response_format = { type: 'json_object' };
     }
 
-    const response = await fetch('https://api.openai.com/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${apiKey}`
-      },
-      body: JSON.stringify(payload)
-    });
+    const response = await this.withTimeout(
+      fetch('https://api.openai.com/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${apiKey}`
+        },
+        body: JSON.stringify(payload)
+      }),
+      8000,
+      'OpenAI'
+    );
 
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));

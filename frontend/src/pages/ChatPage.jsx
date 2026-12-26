@@ -69,7 +69,8 @@ const ChatPage = () => {
     try {
       const res = await apiFetch(`/api/chat/${documentId}`, {
         method: 'POST',
-        body: JSON.stringify({ question: query })
+        body: JSON.stringify({ question: query }),
+        timeoutMs: 40000
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate response');
@@ -191,7 +192,7 @@ const ChatPage = () => {
             {sending && (
               <div className="chat-bubble assistant flex items-center gap-2">
                 <span className="spinner w-4 h-4 border-2 border-t-blue-500"></span>
-                <span className="text-xs text-[var(--text-muted)] font-medium">Scanning vector index...</span>
+                <span className="text-xs text-[var(--text-muted)] font-medium">Generating AI answer...</span>
               </div>
             )}
             <div ref={messagesEndRef} />
