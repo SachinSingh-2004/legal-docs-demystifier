@@ -18,6 +18,12 @@ const handleError = (res, err, fallbackStatus = 400) => {
       code: 'DB_UNAVAILABLE'
     });
   }
+  if (err?.code === 'EMAIL_NOT_CONFIGURED') {
+    return res.status(503).json({
+      error: err.message,
+      code: 'EMAIL_NOT_CONFIGURED'
+    });
+  }
   return res.status(fallbackStatus).json({ error: err.message });
 };
 
@@ -89,7 +95,14 @@ const forgotPassword = async (req, res, next) => {
       return res.status(400).json({ error: 'Email is required' });
     }
     const result = await authService.forgotPassword(email);
-    res.json({ success: true, message: 'Password reset code generated', token: result.resetToken });
+    res.json({
+      success: true,
+      emailSent: !!result.emailSent,
+      message: result.emailSent
+        ? 'If that email is registered, a 6-digit verification code has been sent to your inbox.'
+        : 'Development reset code generated.',
+      ...(result.resetToken ? { token: result.resetToken } : {})
+    });
   } catch (err) {
     handleError(res, err, 400);
   }

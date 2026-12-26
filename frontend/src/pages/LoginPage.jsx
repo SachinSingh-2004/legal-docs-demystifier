@@ -35,11 +35,13 @@ const LoginPage = () => {
   const [forgotSuccess, setForgotSuccess] = useState('');
   const [forgotError, setForgotError] = useState('');
   const [forgotToken, setForgotToken] = useState('');
+  const [forgotSending, setForgotSending] = useState(false);
 
   // Reset password states
   const [showReset, setShowReset] = useState(false);
   const [resetTokenInput, setResetTokenInput] = useState('');
   const [newPassword, setNewPassword] = useState('');
+  const [resetSubmitting, setResetSubmitting] = useState(false);
   const [resetSuccess, setResetSuccess] = useState('');
 
   const handleSubmit = async (e) => {
@@ -71,6 +73,7 @@ const LoginPage = () => {
       return;
     }
 
+    setForgotSending(true);
     setForgotError('');
     setForgotSuccess('');
 
@@ -80,42 +83,59 @@ const LoginPage = () => {
         body: JSON.stringify({ email: forgotEmail })
       });
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Failed to request reset');
+      if (!res.ok) throw new Error(data.error || 'Failed to send reset code');
 
-      setForgotSuccess('If registered, a reset code was generated.');
-      setForgotToken(data.token);
-      toast.success('Reset code generated successfully');
+      setForgotSuccess(data.message || 'A 6-digit verification code has been sent to your email.');
+      setForgotToken(data.token || '');
+      if (data.emailSent) {
+        setShowReset(true);
+      }
+      toast.success(data.emailSent ? 'Reset code sent to your email!' : 'Reset code generated');
     } catch (err) {
       setForgotError(err.message);
+    } finally {
+      setForgotSending(false);
     }
   };
 
   const handleResetSubmit = async (e) => {
     e.preventDefault();
     if (!resetTokenInput || !newPassword) {
-      setForgotError('Please enter both the reset code and the new password');
+      setForgotError('Please enter both the 6-digit code and your new password');
       return;
     }
+    if (newPassword.length < 6) {
+      setForgotError('New password must be at least 6 characters');
+      return;
+    }
+
+    setResetSubmitting(true);
+    setForgotError('');
 
     try {
       const res = await apiFetch('/api/auth/reset-password', {
         method: 'POST',
-        body: JSON.stringify({ token: resetTokenInput, password: newPassword })
+        body: JSON.stringify({ token: resetTokenInput.trim(), password: newPassword })
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Reset failed');
 
-      setResetSuccess('Password reset successfully. You can now login.');
+      setResetSuccess('Password reset successfully! You can now sign in.');
       toast.success('Password reset completed');
       setTimeout(() => {
         setShowReset(false);
         setShowForgot(false);
         setResetSuccess('');
+        setForgotSuccess('');
         setForgotToken('');
         setForgotEmail('');
-      }, 3000);
+        setResetTokenInput('');
+        setNewPassword('');
+      }, 2200);
     } catch (err) {
       setForgotError(err.message);
+    } finally {
+      setResetSubmitting(false);
     }
   };
 
@@ -340,14 +360,14 @@ const LoginPage = () => {
             {!showReset ? (
               <form onSubmit={handleForgotSubmit}>
                 <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
-                  Enter your registered email address and we will generate a password reset code.
+                  Enter your registered email address. We will send a <strong>6-digit verification code</strong> straight to your inbox (valid for 15 minutes).
                 </p>
                 <div className="form-group">
                   <label className="form-label">Email Address</label>
                   <input
                     type="email"
                     className="form-input rounded-xl"
-                    placeholder="name@company.com"
+                    placeholder="you@example.com"
                     value={forgotEmail}
                     onChange={e => setForgotEmail(e.target.value)}
                     required
@@ -356,8 +376,8 @@ const LoginPage = () => {
 
                 {forgotToken && (
                   <div className="p-3.5 bg-teal-50 text-teal-900 dark:bg-teal-900/30 dark:text-teal-200 rounded-xl mb-4 text-xs border border-teal-200 dark:border-teal-800/60">
-                    <p className="font-bold mb-1.5">Development Reset Code (Copy this):</p>
-                    <code className="bg-white dark:bg-slate-800 text-teal-900 dark:text-teal-100 p-2 rounded-lg font-mono select-all block text-center text-sm font-semibold border border-teal-200 dark:border-teal-700">
+                    <p className="font-bold mb-1.5">Development Reset Code:</p>
+                    <code className="bg-white dark:bg-slate-800 text-teal-900 dark:text-teal-100 p-2 rounded-lg font-mono select-all block text-center text-base font-bold tracking-widest border border-teal-200 dark:border-teal-700">
                       {forgotToken}
                     </code>
                   </div>
@@ -373,19 +393,26 @@ const LoginPage = () => {
                       Enter Code
                     </button>
                   )}
-                  <button type="submit" className="btn btn-primary btn-sm">Generate Code</button>
+                  <button type="submit" className="btn btn-primary btn-sm flex items-center gap-1.5" disabled={forgotSending}>
+                    {forgotSending ? <><Loader2 size={14} className="animate-spin" /> Sending...</> : 'Send Reset Code'}
+                  </button>
                 </div>
               </form>
             ) : (
               <form onSubmit={handleResetSubmit}>
+                <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
+                  Check your inbox (and spam folder) for <strong>{forgotEmail}</strong> and enter the 6-digit code below.
+                </p>
                 <div className="form-group">
-                  <label className="form-label">Reset Code</label>
+                  <label className="form-label">6-Digit Verification Code</label>
                   <input
                     type="text"
-                    className="form-input rounded-xl font-mono text-center font-bold text-base"
-                    placeholder="Paste reset code"
+                    inputMode="numeric"
+                    maxLength={6}
+                    className="form-input rounded-xl font-mono text-center font-extrabold text-xl tracking-[0.4em]"
+                    placeholder="000000"
                     value={resetTokenInput}
-                    onChange={e => setResetTokenInput(e.target.value)}
+                    onChange={e => setResetTokenInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
                     required
                   />
                 </div>
@@ -400,15 +427,17 @@ const LoginPage = () => {
                     required
                   />
                 </div>
-                <div className="flex gap-3 justify-end mt-6">
+                <div className="flex items-center justify-between gap-3 mt-6">
                   <button
                     type="button"
-                    onClick={() => setShowReset(false)}
-                    className="btn btn-secondary btn-sm"
+                    onClick={() => { setShowReset(false); setForgotError(''); setForgotSuccess(''); }}
+                    className="text-xs font-semibold text-teal-700 dark:text-teal-400 hover:underline bg-transparent"
                   >
-                    Back
+                    ← Resend / Change Email
                   </button>
-                  <button type="submit" className="btn btn-primary btn-sm">Reset Password</button>
+                  <button type="submit" className="btn btn-primary btn-sm flex items-center gap-1.5" disabled={resetSubmitting}>
+                    {resetSubmitting ? <><Loader2 size={14} className="animate-spin" /> Saving...</> : 'Reset Password'}
+                  </button>
                 </div>
               </form>
             )}

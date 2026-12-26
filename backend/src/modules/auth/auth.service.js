@@ -1,6 +1,9 @@
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
 const User = require('../../models/User');
+const emailService = require('../../services/email/email.service');
+
+const hashOTP = (otp) => crypto.createHash('sha256').update(String(otp).trim()).digest('hex');
 
 const generateAccessToken = (userId) => {
   return jwt.sign(
@@ -114,32 +117,69 @@ const verifyEmail = async (token) => {
 };
 
 const forgotPassword = async (email) => {
-  const user = await User.findOne({ email });
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const hasEmailService = emailService.isEmailConfigured();
+
+  // Fail clearly in production if no email provider key is configured yet
+  if (!hasEmailService && process.env.NODE_ENV === 'production') {
+    const err = new Error('Email service is not configured yet. Add BREVO_API_KEY (or RESEND_API_KEY) and EMAIL_FROM in Render Environment Variables.');
+    err.code = 'EMAIL_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const user = await User.findOne({ email: normalizedEmail });
   if (!user) {
+    // Do not reveal whether an account exists when real email delivery is active
+    if (hasEmailService) {
+      return { emailSent: true };
+    }
     throw new Error('User not found with this email');
   }
 
-  const resetToken = crypto.randomBytes(20).toString('hex');
-  user.resetPasswordToken = resetToken;
-  user.resetPasswordExpires = Date.now() + 3600000; // 1 hour
+  // Generate secure 6-digit OTP and store only its SHA-256 hash
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  user.resetPasswordToken = hashOTP(otp);
+  user.resetPasswordExpires = Date.now() + 15 * 60 * 1000; // 15 minutes
   await user.save();
 
-  return { resetToken }; // returned for dev usage
+  if (hasEmailService) {
+    try {
+      await emailService.sendPasswordResetOTP(user.email, otp, user.name);
+      return { emailSent: true };
+    } catch (err) {
+      // Clean up unused token if email delivery failed
+      user.resetPasswordToken = undefined;
+      user.resetPasswordExpires = undefined;
+      await user.save();
+      throw err;
+    }
+  }
+
+  // Local development fallback only (when NODE_ENV !== 'production' and no email key set)
+  return { emailSent: false, resetToken: otp };
 };
 
 const resetPassword = async (token, newPassword) => {
+  const cleanCode = String(token || '').trim();
+  const hashedCode = hashOTP(cleanCode);
+
+  if (!newPassword || newPassword.length < 6) {
+    throw new Error('Password must be at least 6 characters');
+  }
+
   const user = await User.findOne({
-    resetPasswordToken: token,
+    resetPasswordToken: hashedCode,
     resetPasswordExpires: { $gt: Date.now() }
   });
 
   if (!user) {
-    throw new Error('Password reset token is invalid or has expired');
+    throw new Error('Reset code is invalid or has expired. Please request a new code.');
   }
 
   user.password = newPassword;
   user.resetPasswordToken = undefined;
   user.resetPasswordExpires = undefined;
+  user.refreshToken = undefined; // force fresh sign-in on all devices
   await user.save();
 
   return { success: true };
