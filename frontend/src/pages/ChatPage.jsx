@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Sparkles, Copy, Check, Paperclip, Mic, MicOff, X } from 'lucide-react';
+import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Compass, Sparkles, Copy, Check, Paperclip, Mic, MicOff, X } from 'lucide-react';
 import toast from '../utils/toast';
 import MarkdownMessage from '../components/MarkdownMessage';
 
@@ -119,12 +119,40 @@ const ChatPage = () => {
     }
   };
 
-  const sampleQuestions = [
-    "What is the termination clause?",
-    "What penalties exist?",
-    "What happens if payment is delayed?",
-    "Who are the signing parties?"
-  ];
+  const getSampleQuestions = () => {
+    const dt = (document?.documentType || '').toLowerCase();
+    if (dt.includes('biodata')) {
+      return [
+        "Summarize all key details from this biodata",
+        "Are any important details missing?",
+        "Check education, career & contact details",
+        "Write a polite short introduction message"
+      ];
+    }
+    if (dt.includes('resume') || dt.includes('cv')) {
+      return [
+        "What are my strengths & weak areas?",
+        "What missing skills should I improve?",
+        "How can I make this resume stronger?",
+        "Write a concise professional bio"
+      ];
+    }
+    if (dt.includes('medical') || dt.includes('health')) {
+      return [
+        "Explain the key findings in simple words",
+        "Which values should I ask my doctor about?",
+        "Summarize dates, tests & doctor notes",
+        "Are there any follow-up actions mentioned?"
+      ];
+    }
+    return [
+      "Summarize the key points of this document",
+      "Are there any risks, penalties, or deadlines?",
+      "What important details might be missing?",
+      "What should I double-check before proceeding?"
+    ];
+  };
+  const sampleQuestions = getSampleQuestions();
 
   const fetchChatHistory = async () => {
     try {
