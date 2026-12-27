@@ -917,6 +917,7 @@ ${safeB}
 ${focus ? `COMPARISON GOAL: ${focus}\n` : ''}
 Return ONLY valid JSON in this exact structure:
 {
+  "finalConclusion": "One bold, decisive 1-2 sentence bottom-line conclusion clearly naming which document is better/safer or what exact action to take",
   "summary": "Crisp 2-3 sentence executive summary highlighting the most important differences",
   "verdict": "Document A|Document B|Tie|Context Dependent",
   "verdictReason": "Clear 1-2 sentence explanation of why (or when to pick each)",
@@ -979,6 +980,95 @@ Return ONLY valid JSON in this exact structure:
     }
 
     throw new Error('All AI providers are temporarily unavailable for comparison. Please retry in a minute.');
+  }
+
+  /**
+   * Follow-up Q&A grounded in BOTH compared documents.
+   */
+  async chatAboutComparison(question, textA, nameA, textB, nameB, comparisonSummary = '', history = []) {
+    const safeA = (textA || '').slice(0, 7500);
+    const safeB = (textB || '').slice(0, 7500);
+    const historyText = (Array.isArray(history) ? history : [])
+      .slice(-6)
+      .map(h => `${h.role === 'user' ? 'User' : 'Assistant'}: ${String(h.content || '').slice(0, 600)}`)
+      .join('\n');
+
+    const systemPrompt = `You are an expert side-by-side document analyst (comparable to Claude and ChatGPT) answering follow-up questions comparing two uploaded documents: "${nameA}" (Document A) and "${nameB}" (Document B).
+
+Strict Accuracy Rules:
+1. Ground EVERY document-specific fact (numbers, dates, salaries, skills, clauses, penalties) strictly in DOCUMENT A and/or DOCUMENT B. NEVER invent missing facts.
+2. Always attribute clearly which document has which fact (e.g., **Document A (${nameA})** vs **Document B (${nameB})**).
+3. If something is missing from one or both documents, explicitly say so.
+4. Answer in the exact language the user uses (English, Hindi, or Hinglish).
+
+Formatting Style (clean, crisp, executive-grade):
+- Open with a **1-2 sentence direct answer / takeaway**.
+- Use clean headings like \`### Section Title\` (no bold wrapping around headings).
+- Use **bold lead-in labels** for bullet points (\`- **Label:** concise detail\`).
+- Use a compact Markdown table whenever contrasting Document A vs Document B side-by-side.
+- Keep paragraphs short and actionable.`;
+
+    const userPrompt = `DOCUMENT A (${nameA}):
+"""
+${safeA}
+"""
+
+DOCUMENT B (${nameB}):
+"""
+${safeB}
+"""
+
+${comparisonSummary ? `PRIOR COMPARISON CONCLUSION:\n${comparisonSummary}\n` : ''}
+${historyText ? `FOLLOW-UP CONVERSATION:\n${historyText}\n` : ''}
+USER FOLLOW-UP QUESTION: ${question}
+
+Provide a clear, accurate, side-by-side answer.`;
+
+    const primary = this.getPrimaryProvider();
+    const baseOrder = ['groq', 'gemini', 'openrouter', 'openai'];
+    const providers = [primary, ...baseOrder.filter(p => p !== primary)];
+    const errors = [];
+
+    for (const provider of providers) {
+      if (provider === 'groq' && this.getGroqApiKey() && !this.isProviderCoolingDown('groq')) {
+        try {
+          return await this.callGroq(systemPrompt, userPrompt, false);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('groq', 5 * 60 * 1000);
+          errors.push(`Groq: ${this.sanitizeAIError(err)}`);
+          console.warn('Groq Compare Follow-up failed:', err.message);
+        }
+      } else if (provider === 'gemini' && this.getGeminiApiKey()) {
+        try {
+          return await this.callGemini(systemPrompt, userPrompt, {
+            temperature: 0.25,
+            maxOutputTokens: 750,
+            disableThinking: true
+          });
+        } catch (err) {
+          errors.push(`Gemini: ${this.sanitizeAIError(err)}`);
+          console.warn('Gemini Compare Follow-up failed:', err.message);
+        }
+      } else if (provider === 'openrouter' && this.getOpenRouterApiKey() && !this.isProviderCoolingDown('openrouter')) {
+        try {
+          return await this.callOpenRouter(systemPrompt, userPrompt, false);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('openrouter', 5 * 60 * 1000);
+          errors.push(`OpenRouter: ${this.sanitizeAIError(err)}`);
+          console.warn('OpenRouter Compare Follow-up failed:', err.message);
+        }
+      } else if (provider === 'openai' && this.getOpenAIApiKey() && Date.now() >= this._openAIDisabledUntil) {
+        try {
+          return await this.callOpenAI(systemPrompt, userPrompt, false);
+        } catch (err) {
+          if (/insufficient_quota|\b429\b/i.test(err.message || '')) this._openAIDisabledUntil = Date.now() + 10 * 60 * 1000;
+          errors.push(`OpenAI: ${this.sanitizeAIError(err)}`);
+          console.warn('OpenAI Compare Follow-up failed:', err.message);
+        }
+      }
+    }
+
+    throw new Error(`Unable to answer follow-up question right now (${errors.join(' | ') || 'no AI provider ready'}). Please retry.`);
   }
 
   /**
