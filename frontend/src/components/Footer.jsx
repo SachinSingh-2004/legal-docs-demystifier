@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Scale, ShieldCheck, Globe, Mail } from 'lucide-react';
+import { ShieldCheck, Globe, Mail } from 'lucide-react';
+import BrandLogo from './BrandLogo';
 
 const Footer = () => {
   const year = new Date().getFullYear();
@@ -12,9 +13,7 @@ const Footer = () => {
           {/* Brand Column */}
           <div className="md:col-span-5 space-y-4">
             <Link to="/" className="inline-flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-brand-mesh text-white flex items-center justify-center shadow-sm">
-                <Scale size={18} />
-              </div>
+              <BrandLogo size={38} className="shrink-0 shadow-sm rounded-xl" />
               <span className="font-display font-bold text-lg text-[var(--text-primary)] tracking-tight">
                 Legal Docs Demystifier
               </span>
@@ -39,6 +38,7 @@ const Footer = () => {
             </h4>
             <ul className="space-y-2.5 text-xs">
               <li><Link to="/upload" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Upload Document</Link></li>
+              <li><Link to="/compare" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Compare Documents</Link></li>
               <li><Link to="/dashboard" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Dashboard</Link></li>
               <li><Link to="/settings" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Account Settings</Link></li>
               <li><Link to="/faq" className="hover:text-teal-700 dark:hover:text-teal-400 transition">Help & FAQ</Link></li>

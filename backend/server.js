@@ -19,6 +19,7 @@ const chatRoutes = require('./src/routes/chat');
 const whatifRoutes = require('./src/routes/whatif');
 const translationRoutes = require('./src/routes/translation');
 const supportRoutes = require('./src/routes/support');
+const compareRoutes = require('./src/routes/compare');
 
 const app = express();
 const PORT = process.env.PORT || 3001;
@@ -77,6 +78,7 @@ app.use('/api/analyze', ensureDBConnection, analyzeRoutes);
 app.use('/api/chat', ensureDBConnection, chatRoutes);
 app.use('/api/whatif', ensureDBConnection, whatifRoutes);
 app.use('/api/translation', ensureDBConnection, translationRoutes);
+app.use('/api/compare', ensureDBConnection, compareRoutes);
 app.use('/api/support', supportRoutes);
 
 // Health check (also useful for keeping Render + MongoDB Atlas warm via uptime monitors)

@@ -895,6 +895,93 @@ Return ONLY valid JSON (no markdown):
   }
 
   /**
+   * Side-by-side comparison of two documents (e.g., two job offers, old vs revised contract, resume vs JD).
+   */
+  async compareDocuments(textA, nameA, textB, nameB, focus = '') {
+    const safeA = (textA || '').slice(0, 9000);
+    const safeB = (textB || '').slice(0, 9000);
+
+    const systemPrompt = `You are a precision document comparison analyst. Compare Document A and Document B factually using ONLY the provided texts. NEVER invent facts, numbers, or clauses that do not appear in the documents.
+Respond ONLY with valid JSON (no markdown fences).`;
+
+    const userPrompt = `DOCUMENT A (${nameA}):
+"""
+${safeA}
+"""
+
+DOCUMENT B (${nameB}):
+"""
+${safeB}
+"""
+
+${focus ? `COMPARISON GOAL: ${focus}\n` : ''}
+Return ONLY valid JSON in this exact structure:
+{
+  "summary": "Crisp 2-3 sentence executive summary highlighting the most important differences",
+  "verdict": "Document A|Document B|Tie|Context Dependent",
+  "verdictReason": "Clear 1-2 sentence explanation of why (or when to pick each)",
+  "overallShift": "Improved|More Risky|Balanced|Different Purpose",
+  "keyDifferences": [
+    {
+      "area": "Salary / Notice Period / Penalty / Scope / Skills / Education / etc.",
+      "docA": "Exact fact from Document A or Not mentioned",
+      "docB": "Exact fact from Document B or Not mentioned",
+      "impact": "high|medium|low",
+      "favored": "Document A|Document B|Equal"
+    }
+  ],
+  "uniqueItems": [
+    { "item": "Specific clause, skill, benefit, or detail", "presentIn": "Only A|Only B", "note": "Why it matters" }
+  ],
+  "recommendations": [
+    "Actionable next step 1",
+    "Actionable next step 2"
+  ]
+}`;
+
+    const primary = this.getPrimaryProvider();
+    const baseOrder = ['groq', 'gemini', 'openrouter', 'openai'];
+    const providers = [primary, ...baseOrder.filter(p => p !== primary)];
+
+    for (const provider of providers) {
+      if (provider === 'groq' && this.getGroqApiKey() && !this.isProviderCoolingDown('groq')) {
+        try {
+          const text = await this.callGroq(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(text);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('groq', 5 * 60 * 1000);
+          console.warn('Groq Compare failed:', err.message);
+        }
+      } else if (provider === 'gemini' && this.getGeminiApiKey()) {
+        try {
+          const text = await this.callGemini(systemPrompt, userPrompt, { temperature: 0.1 });
+          return this.cleanAndParseJSON(text);
+        } catch (err) {
+          console.warn('Gemini Compare failed:', err.message);
+        }
+      } else if (provider === 'openrouter' && this.getOpenRouterApiKey() && !this.isProviderCoolingDown('openrouter')) {
+        try {
+          const text = await this.callOpenRouter(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(text);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('openrouter', 5 * 60 * 1000);
+          console.warn('OpenRouter Compare failed:', err.message);
+        }
+      } else if (provider === 'openai' && this.getOpenAIApiKey() && Date.now() >= this._openAIDisabledUntil) {
+        try {
+          const text = await this.callOpenAI(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(text);
+        } catch (err) {
+          if (/insufficient_quota|\b429\b/i.test(err.message || '')) this._openAIDisabledUntil = Date.now() + 10 * 60 * 1000;
+          console.warn('OpenAI Compare failed:', err.message);
+        }
+      }
+    }
+
+    throw new Error('All AI providers are temporarily unavailable for comparison. Please retry in a minute.');
+  }
+
+  /**
    * Helper to strip markdown and parse JSON safely
    */
   cleanAndParseJSON(text) {

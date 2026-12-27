@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate, Link, useNavigate, useLocation } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
-import { Sun, Moon, LogOut, User, Folder, UploadCloud, ArrowLeft, HelpCircle } from 'lucide-react';
+import { Sun, Moon, LogOut, User, Folder, UploadCloud, ArrowLeft, HelpCircle, GitCompare } from 'lucide-react';
 
 // Import Pages
 import LandingPage from './pages/LandingPage';
@@ -15,8 +15,10 @@ import ChatPage from './pages/ChatPage';
 import WhatIfPage from './pages/WhatIfPage';
 import SettingsPage from './pages/SettingsPage';
 import LegalPage from './pages/LegalPage';
+import ComparePage from './pages/ComparePage';
 import Footer from './components/Footer';
 import HelpWidget from './components/HelpWidget';
+import BrandLogo from './components/BrandLogo';
 
 // Protected Route Component
 const ProtectedRoute = ({ children }) => {
@@ -98,7 +100,7 @@ const Nav = () => {
             </button>
           )}
           <Link to="/" className="nav-brand">
-            <div className="nav-logo">⚖️</div>
+            <BrandLogo size={36} className="shrink-0 drop-shadow-sm" />
             <span className="nav-title font-display">Demystifier</span>
           </Link>
         </div>
@@ -124,6 +126,9 @@ const Nav = () => {
               </Link>
               <Link to="/upload" className="nav-btn flex items-center gap-2">
                 <UploadCloud size={16} /> <span className="hidden sm:inline">Upload</span>
+              </Link>
+              <Link to="/compare" className="nav-btn flex items-center gap-2">
+                <GitCompare size={16} /> <span className="hidden md:inline">Compare</span>
               </Link>
               <Link to="/settings" className="nav-btn flex items-center gap-2">
                 <User size={16} /> <span className="hidden sm:inline">Profile</span>
@@ -168,6 +173,11 @@ const AppContent = () => {
           <Route path="/upload" element={
             <ProtectedRoute>
               <UploadPage />
+            </ProtectedRoute>
+          } />
+          <Route path="/compare" element={
+            <ProtectedRoute>
+              <ComparePage />
             </ProtectedRoute>
           } />
           <Route path="/analysis/:analysisId" element={

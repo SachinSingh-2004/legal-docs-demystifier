@@ -9,13 +9,13 @@ import {
   CheckCircle,
   Eye,
   EyeOff,
-  Scale,
   ShieldCheck,
   Sparkles,
   MessageSquare,
   Loader2,
   X
 } from 'lucide-react';
+import BrandLogo from '../components/BrandLogo';
 import toast from '../utils/toast';
 import { apiFetch } from '../utils/api';
 
@@ -155,10 +155,8 @@ const LoginPage = () => {
           <div className="pointer-events-none absolute bottom-0 left-0 w-56 h-56 bg-amber-300/15 rounded-full translate-y-1/3 -translate-x-1/3 blur-2xl"></div>
 
           <div className="relative z-10">
-            <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-sm border border-white/25 px-3.5 py-2 rounded-full mb-8">
-              <div className="w-7 h-7 rounded-full bg-white text-teal-800 flex items-center justify-center shadow-sm">
-                <Scale size={15} />
-              </div>
+            <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-sm border border-white/25 pl-2 pr-4 py-1.5 rounded-full mb-8">
+              <BrandLogo size={32} />
               <span className="font-display font-bold text-sm tracking-tight text-white">
                 Legal Docs Demystifier
               </span>
@@ -215,9 +213,7 @@ const LoginPage = () => {
           <div className="w-full max-w-sm mx-auto">
             {/* Mobile Brand Badge */}
             <div className="flex lg:hidden items-center justify-center mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-brand-mesh text-white flex items-center justify-center shadow-md">
-                <Scale size={24} />
-              </div>
+              <BrandLogo size={52} className="drop-shadow-md" />
             </div>
 
             <div className="text-center lg:text-left mb-7">

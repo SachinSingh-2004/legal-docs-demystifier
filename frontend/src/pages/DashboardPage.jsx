@@ -17,6 +17,7 @@ import {
   UploadCloud,
   CheckCircle2,
   Sparkles,
+  GitCompare,
   X
 } from 'lucide-react';
 import toast from '../utils/toast';
@@ -150,7 +151,7 @@ const DashboardPage = () => {
             Manage your documents, review AI risk audits, and launch Q&A or What-If simulations.
           </p>
         </div>
-        <div className="flex items-center gap-2.5 w-full sm:w-auto">
+        <div className="flex items-center gap-2.5 flex-wrap w-full sm:w-auto">
           <button
             type="button"
             onClick={fetchDashboardData}
@@ -161,6 +162,14 @@ const DashboardPage = () => {
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </button>
+          <Link
+            to="/compare"
+            className="btn btn-secondary btn-sm flex items-center gap-1.5"
+            title="Compare two documents side by side"
+          >
+            <GitCompare size={14} />
+            <span>Compare</span>
+          </Link>
           <Link to="/upload" className="btn btn-primary btn-sm flex-1 sm:flex-none flex items-center justify-center gap-2 shadow-sm">
             <UploadCloud size={15} /> Upload Document
           </Link>

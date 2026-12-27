@@ -10,7 +10,6 @@ import {
   CheckCircle,
   Eye,
   EyeOff,
-  Scale,
   ShieldCheck,
   Sparkles,
   Languages,
@@ -18,6 +17,7 @@ import {
 } from 'lucide-react';
 import toast from '../utils/toast';
 import { apiFetch } from '../utils/api';
+import BrandLogo from '../components/BrandLogo';
 
 const getPasswordStrength = (pw) => {
   if (!pw) return { label: '', score: 0, color: 'bg-slate-200' };
@@ -161,9 +161,7 @@ const RegisterPage = () => {
 
           <div className="relative z-10">
             <div className="inline-flex items-center gap-2.5 bg-white/15 backdrop-blur-sm border border-white/25 px-3.5 py-2 rounded-full mb-8">
-              <div className="w-7 h-7 rounded-full bg-white text-teal-800 flex items-center justify-center shadow-sm">
-                <Scale size={15} />
-              </div>
+              <BrandLogo size={28} />
               <span className="font-display font-bold text-sm text-white">Demystifier</span>
             </div>
 
@@ -199,9 +197,7 @@ const RegisterPage = () => {
         <div className="lg:col-span-7 p-7 sm:p-10 xl:p-12 flex flex-col justify-center">
           <div className="w-full max-w-md mx-auto">
             <div className="flex lg:hidden items-center justify-center mb-5">
-              <div className="w-12 h-12 rounded-2xl bg-brand-mesh text-white flex items-center justify-center shadow-md">
-                <Scale size={24} />
-              </div>
+              <BrandLogo size={52} className="drop-shadow-md" />
             </div>
 
             <div className="text-center lg:text-left mb-6">

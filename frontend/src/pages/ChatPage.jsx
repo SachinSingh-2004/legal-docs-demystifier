@@ -1,13 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Compass, Sparkles, Copy, Check, Paperclip, Mic, MicOff, X } from 'lucide-react';
+import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Compass, Sparkles, Copy, Check, Paperclip, Mic, MicOff, X, Volume2, Square } from 'lucide-react';
 import toast from '../utils/toast';
 import MarkdownMessage from '../components/MarkdownMessage';
 
 const ChatPage = () => {
   const { documentId } = useParams();
   const [copiedId, setCopiedId] = useState(null);
+  const [speakingId, setSpeakingId] = useState(null);
 
   const handleCopy = async (text, id) => {
     try {
@@ -16,6 +17,32 @@ const ChatPage = () => {
       setTimeout(() => setCopiedId(null), 1800);
     } catch {
       toast.error('Could not copy text');
+    }
+  };
+
+  const handleSpeak = (text, id) => {
+    if (!('speechSynthesis' in window)) {
+      toast.error('Read aloud is not supported in this browser.');
+      return;
+    }
+    if (speakingId === id) {
+      window.speechSynthesis.cancel();
+      setSpeakingId(null);
+      return;
+    }
+    try {
+      window.speechSynthesis.cancel();
+      const plain = String(text || '').replace(/[#*`_>~|]/g, ' ').replace(/\s+/g, ' ').trim();
+      const utterance = new SpeechSynthesisUtterance(plain);
+      utterance.lang = /[\u0900-\u097F]/.test(plain) ? 'hi-IN' : 'en-IN';
+      utterance.rate = 1.02;
+      utterance.onend = () => setSpeakingId(null);
+      utterance.onerror = () => setSpeakingId(null);
+      setSpeakingId(id);
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      setSpeakingId(null);
+      toast.error('Could not play audio.');
     }
   };
 
@@ -36,6 +63,9 @@ const ChatPage = () => {
     return () => {
       if (recognitionRef.current) {
         try { recognitionRef.current.stop(); } catch {}
+      }
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
       }
     };
   }, []);
@@ -338,24 +368,44 @@ const ChatPage = () => {
                       <span className="text-[11px] font-bold uppercase tracking-wider text-teal-700 dark:text-teal-300">
                         Demystifier AI
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(cleanContent, msgId)}
-                        className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-400 dark:hover:text-teal-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
-                        title="Copy answer"
-                      >
-                        {copiedId === msgId ? (
-                          <>
-                            <Check size={12} className="text-emerald-600" />
-                            <span className="text-emerald-600">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy size={12} />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleSpeak(cleanContent, msgId)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-400 dark:hover:text-teal-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
+                          title={speakingId === msgId ? 'Stop reading' : 'Read aloud'}
+                        >
+                          {speakingId === msgId ? (
+                            <>
+                              <Square size={11} className="text-rose-600 fill-rose-600" />
+                              <span className="text-rose-600">Stop</span>
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 size={12} />
+                              <span className="hidden sm:inline">Listen</span>
+                            </>
+                          )}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleCopy(cleanContent, msgId)}
+                          className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-500 hover:text-teal-700 hover:bg-teal-50 dark:text-slate-400 dark:hover:text-teal-200 dark:hover:bg-slate-800 transition bg-transparent cursor-pointer"
+                          title="Copy answer"
+                        >
+                          {copiedId === msgId ? (
+                            <>
+                              <Check size={12} className="text-emerald-600" />
+                              <span className="text-emerald-600">Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Copy size={12} />
+                              <span className="hidden sm:inline">Copy</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
 
                     {isOffline && (
