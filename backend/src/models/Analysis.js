@@ -31,10 +31,14 @@ const AnalysisSchema = new mongoose.Schema({
     default: 'low'
   },
   analysis: {
+    documentType: { type: String, default: 'General Document' },
+    documentDomain: { type: String, default: 'other' },
     executiveSummary: { type: String, default: '' },
     plainLanguageSummary: { type: String, default: '' },
     riskLevel: { type: String, default: 'low' },
     confidenceScore: { type: Number, default: 0.0 },
+    extractedFields: { type: [mongoose.Schema.Types.Mixed], default: [] },
+    keyHighlights: { type: [String], default: [] },
     importantClauses: { type: [mongoose.Schema.Types.Mixed], default: [] },
     redFlags: { type: [mongoose.Schema.Types.Mixed], default: [] },
     financialObligations: { type: [mongoose.Schema.Types.Mixed], default: [] },

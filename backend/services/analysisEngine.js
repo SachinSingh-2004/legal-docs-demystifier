@@ -140,17 +140,71 @@ function assessRisks(text, clauses, entities) {
 
 function detectDocumentType(text, fileName) {
   const nameLower = (fileName || '').toLowerCase();
-  const textLower = (text || '').toLowerCase().slice(0, 2000);
+  const textLower = (text || '').toLowerCase().slice(0, 4000);
+  const combined = `${nameLower} ${textLower}`;
 
-  if (nameLower.includes('nda') || nameLower.includes('non-disclosure') || /non[\-\s]?disclosure/i.test(textLower)) return 'NDA / Confidentiality Agreement';
-  if (nameLower.includes('lease') || nameLower.includes('rental') || /tenancy|landlord|tenant/i.test(textLower)) return 'Lease / Rental Agreement';
-  if (nameLower.includes('employment') || nameLower.includes('offer') || /employment|employer|employee|salary|compensation/i.test(textLower)) return 'Employment Agreement';
-  if (nameLower.includes('purchase') || /purchase\s+price|buyer|seller|sale\s+of/i.test(textLower)) return 'Purchase Agreement';
-  if (nameLower.includes('service') || /service\s+agreement|scope\s+of\s+work|deliverable/i.test(textLower)) return 'Service Agreement';
-  if (nameLower.includes('license') || /license\s+grant|licensee|licensor/i.test(textLower)) return 'License Agreement';
-  if (/insurance|policy|premium|coverage|insured/i.test(textLower)) return 'Insurance Policy';
-  if (/loan|borrower|lender|interest\s+rate|repayment/i.test(textLower)) return 'Loan Agreement';
-  return 'General Legal Document';
+  // Personal / Biodata
+  if (/\bbio[\s\-]?data\b|marriage\s+bio|gotra|rashi|nakshatra|manglik|father'?s\s+name|mother'?s\s+name|marital\s+status|complexion|height\s*:.*(ft|cm|')/i.test(combined)) {
+    return 'Personal / Marriage Biodata';
+  }
+  // Resume / CV
+  if (/\b(resume|curriculum\s+vitae|\bcv\b)\b|technical\s+skills|work\s+experience|b\.?tech|m\.?tech|cgpa|github|linkedin/i.test(combined)) {
+    return 'Resume / CV';
+  }
+  // Medical & Health
+  if (/blood\s+test|hemoglobin|prescription|\brx\b|diagnosis|discharge\s+summary|hospital|dr\.|physician|lab\s+report|pathology|radiology|ecg|mri|ct\s+scan/i.test(combined)) {
+    return 'Medical / Health Report';
+  }
+  // Travel & Tickets
+  if (/\bpnr\b|boarding\s+pass|flight\s+ticket|itinerary|check[\-\s]?in|hotel\s+booking|railway|irctc|passenger\s+name/i.test(combined)) {
+    return 'Travel Ticket / Itinerary';
+  }
+  // Academic / Project Report / Research
+  if (/abstract|literature\s+review|methodology|project\s+report|thesis|dissertation|university|semester|marksheet|transcript|grade\s+card|roll\s+no/i.test(combined)) {
+    return 'Academic / Project Document';
+  }
+  // Certificates / IDs
+  if (/passport|aadhaar|pan\s+card|driving\s+licen[cs]e|birth\s+certificate|marriage\s+certificate|certificate\s+of\s+(completion|achievement|appreciation)|hereby\s+certify/i.test(combined)) {
+    return 'ID / Official Certificate';
+  }
+  // Invoices / Payslips / Tax
+  if (/tax\s+invoice|\bgst(in)?\b|receipt\s+no|invoice\s+#|subtotal|amount\s+paid|salary\s+slip|payslip|form\s*16|income\s+tax/i.test(combined)) {
+    return 'Invoice / Finance Document';
+  }
+  // Legal & Contracts
+  if (nameLower.includes('nda') || /non[\-\s]?disclosure|confidentiality\s+agreement/i.test(combined)) return 'NDA / Confidentiality Agreement';
+  if (/memorandum\s+of\s+understanding|\bmou\b/i.test(combined)) return 'Memorandum of Understanding (MoU)';
+  if (/power\s+of\s+attorney/i.test(combined)) return 'Power of Attorney';
+  if (/affidavit|solemnly\s+affirm|deponent/i.test(combined)) return 'Affidavit / Declaration';
+  if (/legal\s+notice|show\s+cause\s+notice|advocate|cease\s+and\s+desist/i.test(combined)) return 'Legal / Government Notice';
+  if (/privacy\s+policy|personal\s+data\s+we\s+collect|gdpr|cookies\s+policy/i.test(combined)) return 'Privacy Policy';
+  if (/terms\s+(and|&)\s+conditions|terms\s+of\s+(service|use)/i.test(combined)) return 'Terms & Conditions';
+  if (/tenancy|landlord|tenant|lease\s+agreement|rental\s+agreement|monthly\s+rent/i.test(combined)) return 'Lease / Rental Agreement';
+  if (/offer\s+letter|pleased\s+to\s+offer|joining\s+date|ctc\s*:/i.test(combined)) return 'Job Offer Letter';
+  if (/employment\s+agreement|employer|probation\s+period|relieving\s+letter|experience\s+letter/i.test(combined)) return 'Employment / HR Document';
+  if (/sale\s+deed|conveyance\s+deed|survey\s+no|hissa\s+no|freehold|immovable\s+property|agreement\s+of\s+sale/i.test(combined)) return 'Property Agreement / Sale Deed';
+  if (/purchase\s+order|purchase\s+agreement|buyer\s+and\s+seller/i.test(combined)) return 'Purchase Agreement';
+  if (/service\s+agreement|scope\s+of\s+work|deliverable|master\s+service/i.test(combined)) return 'Service / Freelance Agreement';
+  if (/license\s+grant|licensee|licensor|software\s+license/i.test(combined)) return 'License Agreement';
+  if (/insurance\s+policy|sum\s+insured|policyholder|premium\s+amount|claim\s+form/i.test(combined)) return 'Insurance Policy';
+  if (/loan\s+agreement|borrower|lender|emi|repayment\s+schedule|principal\s+amount/i.test(combined)) return 'Loan / Banking Agreement';
+  if (/partnership\s+deed|shareholders\s+agreement|equity\s+share/i.test(combined)) return 'Business / Partnership Agreement';
+  return 'General Document';
+}
+
+function detectDocumentDomain(docType) {
+  const t = (docType || '').toLowerCase();
+  if (t.includes('biodata')) return 'personal_biodata';
+  if (t.includes('resume') || t.includes('cv')) return 'career';
+  if (t.includes('medical') || t.includes('health')) return 'medical';
+  if (t.includes('travel') || t.includes('ticket') || t.includes('itinerary')) return 'travel';
+  if (t.includes('academic') || t.includes('project')) return 'academic_tech';
+  if (t.includes('certificate') || t.includes('id /')) return 'personal_identity';
+  if (t.includes('invoice') || t.includes('finance') || t.includes('loan') || t.includes('insurance')) return 'finance';
+  if (t.includes('property') || t.includes('lease') || t.includes('rental')) return 'property';
+  if (t.includes('employment') || t.includes('offer')) return 'employment';
+  if (t.includes('nda') || t.includes('mou') || t.includes('attorney') || t.includes('affidavit') || t.includes('notice') || t.includes('terms') || t.includes('privacy') || t.includes('agreement')) return 'legal';
+  return 'other';
 }
 
 function buildOverview(text, clauses, entities, persona) {

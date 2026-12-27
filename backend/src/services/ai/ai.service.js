@@ -503,93 +503,102 @@ class AIService {
   /**
    * Main analysis execution. Tries primary provider, falls back to secondary, then to offline.
    */
-  async analyzeDocument(retrievedChunksText, persona = 'default', fileName = 'document', jobDescription = '') {
+  async analyzeDocument(retrievedChunksText, persona = 'default', fileName = 'document', jobDescription = '', categoryHint = 'auto') {
     const personaInstructions = {
-      student: 'Explain concepts simply as if to a university student. Define legal terms, provide educational context, and make it easy to understand.',
-      business: 'Focus on business implications, financial impacts, and operational considerations for an entrepreneur or business owner.',
-      lawyer: 'Provide technical legal analysis with references to relevant legal principles, potential precedents, and professional considerations.',
-      senior: 'Use very clear, patient language. Focus on protecting rights, identifying potential pitfalls, and ensuring the person is not taken advantage of.',
-      default: 'Provide a clear, balanced analysis suitable for a general audience.'
+      student: 'Explain concepts simply as if to a university student. Define terms clearly and provide helpful context.',
+      business: 'Focus on business implications, financial impacts, and practical takeaways for an entrepreneur or professional.',
+      lawyer: 'Provide thorough technical analysis with clear principles, edge cases, and risk considerations.',
+      senior: 'Use very clear, patient, plain language. Focus on protecting rights and highlighting important details.',
+      default: 'Provide a clear, accurate, balanced analysis suitable for a general audience.'
     };
 
     const personaGuide = personaInstructions[persona] || personaInstructions.default;
+    const hintText = categoryHint && categoryHint !== 'auto' && categoryHint !== 'general'
+      ? `User hint: "${categoryHint}" (CRITICAL: trust the ACTUAL DOCUMENT TEXT over this hint if they conflict!).`
+      : 'Auto-detect strictly from the actual document content.';
 
-    const systemPrompt = `You are an expert document analyst specializing in both legal/business contracts and professional resume screening.
-Analyze the provided document segments and return a comprehensive, highly detailed analysis in JSON format.
+    const systemPrompt = `You are a world-class universal document intelligence analyst. You accurately classify and analyze ALL global document types — NOT just legal contracts!
 
-Strict Rules for Analysis:
-1. Analyze ONLY the provided document content. Do not make assumptions or project outside of it.
-2. NEVER invent clauses, experience, credentials, or facts.
-3. NEVER assume missing information.
-4. If a piece of information or clause is not present in the document segments, return "Information Not Found In Document" instead of generating assumptions.
-5. Quote supporting text from the document for your findings.
-6. Explain all findings in simple language.
-7. Assign risk levels: Low, Medium, High.
-8. For every risk detected (for contracts/agreements):
-   - Quote the clause.
-   - Explain the risk.
-   - Explain the consequences.
-   - Assign severity (low, medium, high).
-9. Dynamic Classification: Detect if the uploaded document is a Resume/CV or an Agreement/Contract.
-   - If it is a Resume/CV:
-     - Compare candidate's experience, education, and keywords against the target Job Description (if provided). If no Job Description is provided, score it against top industry standards.
-     - Calculate an ATS compatibility score from 0 to 100.
-     - Extract technical and soft skills into "extractedSkills".
-     - Provide granular "resumeFeedback" with constructive issues and concrete suggestions for changes/improvements.
-     - Extract name, email, phone, and website/LinkedIn links into "contactInfo".
-   - If it is a Legal or Business Document:
-     - Extract key clauses, financial obligations, important dates, and missing clauses.
-     - Formulate a chronological day-to-day checkable task list of "actionItems".
-     - Expose tricky, hidden, or non-standard provisions as "hiddenCaveats" (e.g. autodebits, hidden interest, termination penalties).
-10. Make "executiveSummary" concise, crisp, and scannable (120-180 words max): start with a 1-2 sentence takeaway followed by 3-5 short bullet points using "- **Label:** brief fact". Make "plainLanguageSummary" structured as 3-5 short Q&A sections separated by blank lines (e.g., "**Who is this for?** ...\n\n**What matters most?** ...\n\n**What should you check?** ..."), avoiding long dense walls of text.
-11. Fill fields that are completely irrelevant to the document type with appropriate null, empty arrays [], or empty objects {} (e.g., if it is a resume, return empty array for financialObligations; if it is a contract, return null for atsScore).`;
+Strict Accuracy & Classification Rules:
+1. Analyze ONLY the provided document content. NEVER invent clauses, property details, names, skills, dates, amounts, or facts.
+2. NEVER misclassify a personal biodata, resume, medical report, invoice, certificate, ticket, or project report as a legal/property contract!
+3. If a piece of information is not present, return "Information Not Found In Document" or omit optional entries (empty array []).
+4. Classify accurately into BOTH:
+   - "documentDomain": MUST be exactly one of:
+     - "personal_biodata" (Marriage/Personal Biodata, Matrimonial Profile)
+     - "career" (Resume / CV, Cover Letter)
+     - "personal_identity" (Passport, ID, Visa, Birth/Marriage Certificate, Degree/Certificate, Recommendation Letter)
+     - "employment" (Job Offer Letter, Employment Contract, Experience/Relieving Letter, Payslip, Appraisal)
+     - "property" (Property Sale Deed, Agreement of Sale, Rental/Lease Agreement, Mortgage, Society Rules)
+     - "legal" (NDA, Service/Freelance Contract, MoU, Power of Attorney, Affidavit, Legal Notice, Terms of Service, Privacy Policy, Partnership/Shareholders Agreement)
+     - "finance" (Invoice, Receipt, Bank Statement, Loan Agreement, Tax Return/Form 16/GST, Insurance Policy/Claim)
+     - "medical" (Lab Report, Prescription, Discharge Summary, Diagnostic Report)
+     - "academic_tech" (Project Report, Research Paper, Thesis, Whitepaper, SOP, Product Spec, Marksheet/Transcript, Meeting Minutes)
+     - "travel" (Flight/Train/Hotel Ticket, Itinerary, Visa/Booking Confirmation)
+     - "other" (Any other document type)
+   - "documentType": Specific human-readable title (e.g., "Marriage Biodata", "Software Engineer Resume", "Rental Lease Agreement", "Medical Blood Test Report", "Tax Invoice", "AI Project Report").
+5. Domain-Specific Output Rules:
+   - For ALL non-contract documents (biodata, resume, medical, academic_tech, personal_identity, travel, invoice):
+     - Populate "extractedFields" with EVERY key factual field from the document as { "label": "...", "value": "..." } pairs (e.g., for Biodata: Full Name, Date of Birth, Age, Height, Education, Occupation, Family Details, Religion/Community, Contact, Location, Hobbies; for Medical: Patient, Doctor, Key Lab Values, Diagnosis/Findings; for Invoice: Vendor, Invoice #, Date, Subtotal, Tax, Total; for Project Report: Project Title, Core Features, Tech Stack, Architecture, Target Users).
+     - Populate "keyHighlights" with 4–8 concise, insightful takeaways specific to that document.
+     - Keep "financialObligations", "redFlags", "missingClauses" empty [] unless genuinely applicable (e.g., missing phone/date in a biodata can go in "recommendations", NOT as fake legal "Force Majeure" clauses!).
+     - Set "riskLevel" to "low" for benign informational docs (biodata, resume, certificate, project report) unless actual risks/errors exist.
+   - For Resume / CV ONLY: also calculate "atsScore" (0–100), "extractedSkills", "resumeFeedback", and "contactInfo". For non-resumes, set "atsScore": null.
+   - For Legal / Property / Employment / Loan / Insurance contracts: extract "importantClauses" (with quoted excerpts), "redFlags" (with severity, risk, consequences), "financialObligations", "importantDates", "missingClauses", "actionItems", and "hiddenCaveats", AND also put key metadata into "extractedFields" (Parties, Effective Date, Value/Amount, Term, Jurisdiction).
+6. Make "executiveSummary" concise, crisp, and scannable (120–180 words max): start with a 1–2 sentence takeaway followed by 3–5 short bullet points using "- **Label:** brief fact".
+7. Make "plainLanguageSummary" structured as 3–5 short Q&A sections separated by blank lines (e.g., "**What is this document?** ...\n\n**Key details?** ...\n\n**What should you check?** ..."), avoiding long walls of text.`;
 
     const userPrompt = `DOCUMENT (filename: ${fileName}):
 """
 ${retrievedChunksText}
 """
 
-TARGET JOB DESCRIPTION (Use only if relevant/provided):
+CATEGORY GUIDANCE: ${hintText}
+
+TARGET JOB DESCRIPTION (Use only if this is a Resume/CV and provided):
 """
 ${jobDescription}
 """
 
 PERSONA TARGET: ${personaGuide}
 
-Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`json block, return pure JSON):
+Return ONLY valid JSON in this exact structure (no markdown fences):
 {
-  "documentType": "Resume | Lease Agreement | Terms of Service | etc.",
+  "documentDomain": "personal_biodata|career|personal_identity|employment|property|legal|finance|medical|academic_tech|travel|other",
+  "documentType": "Exact Human-Readable Document Type",
   "language": "English|Hindi",
   "confidenceScore": 0.95,
   "riskLevel": "low|medium|high",
   "executiveSummary": "Concise 1-2 sentence takeaway followed by 3-5 short bullet points (- **Label:** brief fact)",
-  "plainLanguageSummary": "3-5 short Q&A sections separated by blank lines (e.g. **Who is this for?** ...\\n\\n**What matters most?** ...)",
+  "plainLanguageSummary": "3-5 short Q&A sections separated by blank lines (**Question?** concise answer)",
+  "extractedFields": [
+    { "label": "Field Name", "value": "Exact value from document" }
+  ],
+  "keyHighlights": ["Highlight 1", "Highlight 2"],
   "importantClauses": [
     { "title": "Clause Title", "excerpt": "quoted text", "importance": "high|medium|low", "explanation": "explanation" }
   ],
   "redFlags": [
-    { "title": "Flag Name", "excerpt": "quoted text", "severity": "high|medium|low", "risk": "risk details", "consequences": "consequences if signed" }
+    { "title": "Flag Name", "excerpt": "quoted text", "severity": "high|medium|low", "risk": "risk details", "consequences": "consequences if applicable" }
   ],
   "financialObligations": [
-    { "description": "Payment / penalty detail", "amount": "INR 50,000 / Information Not Found In Document", "terms": "payment terms text" }
+    { "description": "Payment / penalty detail", "amount": "exact amount", "terms": "payment terms text" }
   ],
   "importantDates": [
-    { "description": "Due date / notice period", "date": "date string / Information Not Found In Document", "significance": "why it is important" }
+    { "description": "Due date / milestone", "date": "exact date string", "significance": "why it is important" }
   ],
   "missingClauses": [
-    { "clause": "Clause Name", "explanation": "Why it is missing and why it should be there" }
+    { "clause": "Missing Clause / Detail", "explanation": "Why it matters" }
   ],
   "recommendations": [
-    { "action": "Actionable item", "rationale": "Why this action should be taken" }
+    { "action": "Actionable step", "rationale": "Why this helps" }
   ],
-  "atsScore": 85,
-  "extractedSkills": ["Skill1", "Skill2"],
-  "resumeFeedback": [
-    { "category": "Formatting|Skills Match|Content Impact", "issue": "flaw details", "suggestion": "how to improve" }
-  ],
-  "contactInfo": { "name": "Full Name", "email": "Email Address", "phone": "Phone Number", "links": "URLs" },
-  "actionItems": ["Task item 1", "Task item 2"],
-  "hiddenCaveats": ["Tricky caveat 1", "Tricky caveat 2"]
+  "atsScore": null,
+  "extractedSkills": [],
+  "resumeFeedback": [],
+  "contactInfo": { "name": "", "email": "", "phone": "", "links": "" },
+  "actionItems": ["Checklist item 1"],
+  "hiddenCaveats": []
 }`;
 
     const primary = this.getPrimaryProvider();
@@ -637,23 +646,37 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
       }
     }
 
-    // Offline Local Engine Fallback
+    // Offline Local Engine Fallback (domain-aware — never invents fake legal clauses for biodata/resume/etc.)
     console.log('Using Offline Local Fallback Engine...');
     const result = runOfflineAnalysis(retrievedChunksText, persona, fileName);
-    // Flatten result to match output structure
+    const t = (result.documentType || '').toLowerCase();
+    const domain = t.includes('biodata') ? 'personal_biodata'
+      : t.includes('resume') ? 'career'
+      : t.includes('medical') ? 'medical'
+      : t.includes('travel') ? 'travel'
+      : t.includes('academic') ? 'academic_tech'
+      : t.includes('certificate') ? 'personal_identity'
+      : t.includes('invoice') || t.includes('loan') || t.includes('insurance') ? 'finance'
+      : t.includes('property') || t.includes('lease') ? 'property'
+      : t.includes('offer') || t.includes('employment') ? 'employment'
+      : 'legal';
+    const isContract = ['legal', 'property', 'employment'].includes(domain);
     return {
+      documentDomain: domain,
       documentType: result.documentType,
       language: result.language,
       confidenceScore: result.confidence,
-      riskLevel: result.summary.riskLevel,
+      riskLevel: isContract ? result.summary.riskLevel : 'low',
       executiveSummary: result.summary.title + ': ' + result.summary.overview,
-      plainLanguageSummary: result.summary.keyFindings.join('\n'),
-      importantClauses: result.keyClauses.map(c => ({ title: c.title, excerpt: c.text, importance: c.importance, explanation: c.explanation })),
-      redFlags: result.redFlags.map(rf => ({ title: rf.title, excerpt: 'Information Not Found In Document', severity: rf.severity, risk: rf.description, consequences: 'Information Not Found In Document' })),
+      plainLanguageSummary: result.summary.keyFindings.join('\n\n'),
+      extractedFields: [],
+      keyHighlights: result.summary.keyFindings,
+      importantClauses: isContract ? result.keyClauses.map(c => ({ title: c.title, excerpt: c.text, importance: c.importance, explanation: c.explanation })) : [],
+      redFlags: isContract ? result.redFlags.map(rf => ({ title: rf.title, excerpt: 'Information Not Found In Document', severity: rf.severity, risk: rf.description, consequences: 'Information Not Found In Document' })) : [],
       financialObligations: result.highlights.amounts.map(a => ({ description: 'Monetary figure found', amount: a, terms: 'Refer to original text' })),
       importantDates: result.highlights.dates.map(d => ({ description: 'Date mentioned', date: d, significance: 'Key schedule marker' })),
-      missingClauses: [{ clause: 'Force Majeure', explanation: 'Not detected in rule-based offline search' }],
-      recommendations: result.actionItems.map(act => ({ action: act, rationale: 'Recommended offline task' })),
+      missingClauses: isContract ? [{ clause: 'Force Majeure', explanation: 'Not detected in rule-based offline search' }] : [],
+      recommendations: result.actionItems.map(act => ({ action: act, rationale: 'Recommended next step' })),
       atsScore: null,
       extractedSkills: [],
       resumeFeedback: [],

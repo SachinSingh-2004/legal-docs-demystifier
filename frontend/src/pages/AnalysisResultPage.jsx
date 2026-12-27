@@ -155,7 +155,31 @@ const AnalysisResultPage = () => {
 
   const { documentId } = analysisRecord;
   const analysis = currentAnalysisJSON || {};
-  const isResume = (analysis.documentType || '').toLowerCase().includes('resume') || (analysis.documentType || '').toLowerCase().includes('cv') || analysis.atsScore !== null;
+  const docTypeLower = (analysis.documentType || '').toLowerCase();
+  const domain = (analysis.documentDomain || '').toLowerCase();
+  const isResume = domain === 'career' || docTypeLower.includes('resume') || docTypeLower.includes('cv') || (analysis.atsScore !== null && analysis.atsScore !== undefined);
+  const nonContractDomains = ['personal_biodata', 'personal_identity', 'medical', 'academic_tech', 'travel'];
+  const isNonContract = !isResume && (
+    nonContractDomains.includes(domain) ||
+    /biodata|medical|lab\s+report|prescription|ticket|itinerary|certificate|marksheet|transcript|project\s+report|thesis|research\s+paper|invoice|receipt/.test(docTypeLower)
+  );
+  const hasExtractedFields = Array.isArray(analysis.extractedFields) && analysis.extractedFields.length > 0;
+  const hasHighlights = Array.isArray(analysis.keyHighlights) && analysis.keyHighlights.length > 0;
+
+  const domainLabels = {
+    personal_biodata: 'Personal & Biodata',
+    career: 'Career & Resume',
+    personal_identity: 'ID & Certificate',
+    employment: 'Employment & HR',
+    property: 'Real Estate & Property',
+    legal: 'Legal & Contract',
+    finance: 'Finance & Tax',
+    medical: 'Medical & Health',
+    academic_tech: 'Academic & Tech',
+    travel: 'Travel & Booking',
+    other: 'General Document'
+  };
+  const domainLabel = domainLabels[domain] || (isResume ? 'Career & Resume' : 'Document Analysis');
 
   const getRiskBadge = (level) => {
     const l = (level || '').toLowerCase();
@@ -243,7 +267,7 @@ const AnalysisResultPage = () => {
           </div>
           <h2 className="font-display font-bold mt-2.5 text-white">{documentId.fileName}</h2>
           <p className="text-xs text-teal-100 mt-1 font-medium">
-            Category: {analysis.documentType || 'General Contract'} • Confidence Score: {((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%
+            {domainLabel} • {analysis.documentType || 'General Document'} • Confidence: {((analysis.confidenceScore || 0.9) * 100).toFixed(0)}%
           </p>
         </div>
 
@@ -269,7 +293,7 @@ const AnalysisResultPage = () => {
         </div>
       </div>
 
-      {/* Tab controls */}
+      {/* Tab controls — adapts automatically to document domain */}
       <div className="tabs-nav mb-6">
         <button onClick={() => setActiveTab('summary')} className={`tab-btn ${activeTab === 'summary' ? 'active' : ''}`}>Overview Summary</button>
         {isResume ? (
@@ -278,8 +302,17 @@ const AnalysisResultPage = () => {
             <button onClick={() => setActiveTab('ats')} className={`tab-btn ${activeTab === 'ats' ? 'active' : ''}`}>ATS Score & Feedback</button>
             <button onClick={() => setActiveTab('contact')} className={`tab-btn ${activeTab === 'contact' ? 'active' : ''}`}>Candidate Contacts</button>
           </>
+        ) : isNonContract ? (
+          <>
+            <button onClick={() => setActiveTab('details')} className={`tab-btn ${activeTab === 'details' ? 'active' : ''}`}>Extracted Details</button>
+            <button onClick={() => setActiveTab('highlights')} className={`tab-btn ${activeTab === 'highlights' ? 'active' : ''}`}>Key Highlights</button>
+            <button onClick={() => setActiveTab('checklist')} className={`tab-btn ${activeTab === 'checklist' ? 'active' : ''}`}>Action Checklist</button>
+          </>
         ) : (
           <>
+            {hasExtractedFields && (
+              <button onClick={() => setActiveTab('details')} className={`tab-btn ${activeTab === 'details' ? 'active' : ''}`}>Key Info</button>
+            )}
             <button onClick={() => setActiveTab('clauses')} className={`tab-btn ${activeTab === 'clauses' ? 'active' : ''}`}>Key Clauses</button>
             <button onClick={() => setActiveTab('flags')} className={`tab-btn ${activeTab === 'flags' ? 'active' : ''}`}>Red Flags & Risks</button>
             <button onClick={() => setActiveTab('obligations')} className={`tab-btn ${activeTab === 'obligations' ? 'active' : ''}`}>Obligations & Dates</button>
@@ -288,6 +321,71 @@ const AnalysisResultPage = () => {
           </>
         )}
       </div>
+
+      {/* Adaptive Tab: Extracted Details (Biodata, Medical, Finance, Academic, ID, Travel, etc.) */}
+      {activeTab === 'details' && (
+        <div className="card p-6">
+          <div className="flex items-center justify-between pb-3.5 mb-5 border-b border-[var(--border)]">
+            <h3 className="font-display font-bold text-sm text-[var(--text-primary)] flex items-center gap-2">
+              <FileText size={18} className="text-teal-600" />
+              Extracted Document Details ({domainLabel})
+            </h3>
+            <span className="text-[11px] font-semibold text-[var(--text-muted)]">
+              {analysis.extractedFields?.length || 0} fields
+            </span>
+          </div>
+          {hasExtractedFields ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {analysis.extractedFields.map((field, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] hover:border-teal-400 transition"
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-teal-800 dark:text-teal-300 mb-1">
+                    {field.label || 'Detail'}
+                  </p>
+                  <p className="text-sm font-semibold text-[var(--text-primary)] leading-snug break-words">
+                    {field.value || 'Information Not Found In Document'}
+                  </p>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--text-muted)] italic">
+              No structured fields were returned for this report. Re-upload the document to extract detailed fields automatically.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Adaptive Tab: Key Highlights */}
+      {activeTab === 'highlights' && (
+        <div className="card p-6">
+          <h3 className="font-display font-bold text-sm mb-5 text-[var(--text-primary)] flex items-center gap-2">
+            <Sparkles size={18} className="text-amber-500" />
+            Key Highlights & Insights
+          </h3>
+          {hasHighlights ? (
+            <div className="space-y-3">
+              {analysis.keyHighlights.map((hl, idx) => (
+                <div
+                  key={idx}
+                  className="p-4 rounded-xl bg-[var(--surface-2)] border border-[var(--border)] border-l-4 border-l-teal-500 flex items-start gap-3"
+                >
+                  <span className="shrink-0 w-6 h-6 rounded-full bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200 text-[11px] font-bold flex items-center justify-center">
+                    {idx + 1}
+                  </span>
+                  <div className="text-sm text-[var(--text-primary)] leading-relaxed flex-1">
+                    <MarkdownMessage content={hl} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-xs text-[var(--text-muted)] italic">No highlights extracted for this document.</p>
+          )}
+        </div>
+      )}
 
       {/* Tab Content 1: Overview Summary */}
       {activeTab === 'summary' && (() => {

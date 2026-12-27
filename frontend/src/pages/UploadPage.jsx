@@ -14,21 +14,94 @@ const UploadPage = () => {
   const [submitting, setSubmitting] = useState(false);
   const [uploadProgress, setUploadProgress] = useState(0);
   const [jobDescription, setJobDescription] = useState('');
-  const [documentType, setDocumentType] = useState('general');
+  const [documentType, setDocumentType] = useState('auto');
 
-  const documentTypes = [
-    { id: 'general', name: 'General Legal/Business Document' },
-    { id: 'resume', name: 'Resume / CV' },
-    { id: 'property', name: 'Property Agreement' },
-    { id: 'deed', name: 'Sale Deed' },
-    { id: 'rental', name: 'Rental / Lease Agreement' },
-    { id: 'insurance', name: 'Insurance Policy' },
-    { id: 'bank', name: 'Bank / Loan Document' },
-    { id: 'employment', name: 'Employment Contract' },
-    { id: 'terms', name: 'Terms & Conditions' },
-    { id: 'privacy', name: 'Privacy Policy' },
-    { id: 'offer', name: 'Offer Letter' },
-    { id: 'notice', name: 'Legal / Government Notice' }
+  const documentCategoryGroups = [
+    {
+      label: 'Recommended',
+      items: [
+        { id: 'auto', name: '✨ Auto-Detect Document Type (Recommended)' }
+      ]
+    },
+    {
+      label: 'Personal, Biodata & Identity',
+      items: [
+        { id: 'biodata', name: 'Marriage / Personal Biodata' },
+        { id: 'resume', name: 'Resume / CV' },
+        { id: 'cover_letter', name: 'Cover Letter / SOP' },
+        { id: 'id_certificate', name: 'Passport / ID / Visa / Certificate' },
+        { id: 'birth_marriage_cert', name: 'Birth / Marriage Certificate' },
+        { id: 'recommendation', name: 'Letter of Recommendation' }
+      ]
+    },
+    {
+      label: 'Legal & Contracts',
+      items: [
+        { id: 'general', name: 'General Legal / Business Contract' },
+        { id: 'nda', name: 'NDA / Confidentiality Agreement' },
+        { id: 'service', name: 'Service / Freelance Agreement' },
+        { id: 'mou', name: 'Memorandum of Understanding (MoU)' },
+        { id: 'partnership', name: 'Partnership / Shareholders Agreement' },
+        { id: 'affidavit', name: 'Affidavit / Power of Attorney' },
+        { id: 'notice', name: 'Legal / Government Notice' },
+        { id: 'terms', name: 'Terms & Conditions' },
+        { id: 'privacy', name: 'Privacy Policy' }
+      ]
+    },
+    {
+      label: 'Real Estate & Property',
+      items: [
+        { id: 'property', name: 'Property Agreement / Sale Deed' },
+        { id: 'rental', name: 'Rental / Lease Agreement' },
+        { id: 'mortgage', name: 'Mortgage / Society Rules' }
+      ]
+    },
+    {
+      label: 'Employment & HR',
+      items: [
+        { id: 'offer', name: 'Job Offer Letter' },
+        { id: 'employment', name: 'Employment Contract' },
+        { id: 'experience', name: 'Experience / Relieving Letter' },
+        { id: 'appraisal', name: 'Appraisal / Increment Letter' },
+        { id: 'hr_policy', name: 'HR Policy / Employee Handbook' }
+      ]
+    },
+    {
+      label: 'Finance, Tax & Insurance',
+      items: [
+        { id: 'invoice', name: 'Invoice / Receipt / Quotation' },
+        { id: 'payslip', name: 'Salary Slip / Payslip' },
+        { id: 'bank', name: 'Bank Statement / Loan Agreement' },
+        { id: 'tax', name: 'Tax Return / Form 16 / GST' },
+        { id: 'insurance', name: 'Insurance Policy / Claim' }
+      ]
+    },
+    {
+      label: 'Medical & Health',
+      items: [
+        { id: 'medical_report', name: 'Medical / Lab Test Report' },
+        { id: 'prescription', name: 'Prescription / Discharge Summary' }
+      ]
+    },
+    {
+      label: 'Academic, Tech & Business',
+      items: [
+        { id: 'project_report', name: 'Project Report / Whitepaper' },
+        { id: 'research_paper', name: 'Research Paper / Thesis' },
+        { id: 'marksheet', name: 'Marksheet / Academic Transcript' },
+        { id: 'business_proposal', name: 'Business Proposal / Pitch Deck' },
+        { id: 'product_spec', name: 'Product / Technical Specification' },
+        { id: 'meeting_minutes', name: 'Meeting Minutes / Agenda' }
+      ]
+    },
+    {
+      label: 'Travel & Everyday',
+      items: [
+        { id: 'travel', name: 'Flight / Train / Hotel Ticket & Itinerary' },
+        { id: 'warranty', name: 'Product Warranty / User Manual' },
+        { id: 'other', name: 'Other Document' }
+      ]
+    }
   ];
 
   const personas = [
@@ -180,18 +253,22 @@ const UploadPage = () => {
         <div className="card p-6">
           <h3 className="font-display font-semibold mb-2 text-sm text-[var(--text-primary)]">2. Select Document Category</h3>
           <p className="text-xs text-[var(--text-secondary)] mb-4">
-            Select the category of the document you are uploading. This helps the AI customize the grading metrics and interface layout.
+            Leave on <strong>Auto-Detect</strong> for automatic AI classification across 35+ global categories (Biodata, Resume, Legal, Medical, Finance, Academic, Travel, and more).
           </p>
-          <div className="form-group max-w-xs">
+          <div className="form-group max-w-md mb-0">
             <select
-              className="form-input form-select text-xs font-semibold bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-teal-500 text-[var(--text-primary)] cursor-pointer py-2.5"
+              className="form-input form-select text-xs font-semibold bg-[var(--surface-2)] border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 text-[var(--text-primary)] cursor-pointer py-2.5"
               value={documentType}
               onChange={(e) => setDocumentType(e.target.value)}
             >
-              {documentTypes.map((dt) => (
-                <option key={dt.id} value={dt.id}>
-                  {dt.name}
-                </option>
+              {documentCategoryGroups.map((group) => (
+                <optgroup key={group.label} label={group.label}>
+                  {group.items.map((dt) => (
+                    <option key={dt.id} value={dt.id}>
+                      {dt.name}
+                    </option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
@@ -199,7 +276,7 @@ const UploadPage = () => {
 
         {/* Persona Select */}
         <div className="card p-6">
-          <h3 className="font-display font-semibold mb-4 text-sm text-[var(--text-primary)]">2. Select Analysis Persona</h3>
+          <h3 className="font-display font-semibold mb-4 text-sm text-[var(--text-primary)]">3. Select Analysis Persona</h3>
           <div className="grid-2 md:grid-3 gap-4">
             {personas.map((p) => (
               <div
@@ -219,21 +296,23 @@ const UploadPage = () => {
           </div>
         </div>
 
-        {/* Job Description (Optional) */}
-        <div className="card p-6">
-          <h3 className="font-display font-semibold mb-2 text-sm text-[var(--text-primary)]">
-            Job Description Matching (Optional)
-          </h3>
-          <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
-            If you are uploading a Resume or CV, paste the target Job Description or job role requirements below to calculate an ATS compatibility score and get tailored resume feedback.
-          </p>
-          <textarea
-            className="form-input w-full h-32 p-3 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded focus:outline-none focus:ring-1 focus:ring-teal-500 text-[var(--text-primary)] font-sans"
-            placeholder="Paste target job role details here..."
-            value={jobDescription}
-            onChange={e => setJobDescription(e.target.value)}
-          />
-        </div>
+        {/* Job Description (shown only for Auto-Detect or Resume / CV) */}
+        {(documentType === 'resume' || documentType === 'auto') && (
+          <div className="card p-6">
+            <h3 className="font-display font-semibold mb-2 text-sm text-[var(--text-primary)]">
+              Job Description Matching (Optional — for Resumes/CVs)
+            </h3>
+            <p className="text-xs text-[var(--text-secondary)] mb-4 leading-relaxed">
+              Uploading a Resume or CV? Paste a target Job Description below to calculate a tailored ATS match score and skill gap report. Leave blank for all other documents.
+            </p>
+            <textarea
+              className="form-input w-full h-28 p-3 text-xs bg-[var(--surface-2)] border border-[var(--border)] rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500/30 text-[var(--text-primary)] font-sans"
+              placeholder="Paste target job role details here (optional)..."
+              value={jobDescription}
+              onChange={e => setJobDescription(e.target.value)}
+            />
+          </div>
+        )}
 
         {/* Language Select */}
         <div className="card p-6">

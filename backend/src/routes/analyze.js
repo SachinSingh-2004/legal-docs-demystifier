@@ -118,19 +118,28 @@ router.post('/', protect, upload.single('file'), async (req, res) => {
     await pineconeService.upsertVectors(documentRecord._id, chunks, embeddingVectors);
     logger.info(`Upserted vectors to Pinecone for Doc: ${documentRecord._id}`);
 
-    // 8. RAG Retrieval - Query vectors to extract key sections for the LLM
-    // If resume, query for resume terms. Otherwise, query for legal terms.
-    let broadQueryText = "payment terms, due dates, liabilities, risk factors, termination clause, notice period, governing law, counterparty obligations";
+    // 8. Prepare high-accuracy document text for the AI analyzer.
+    // Use full extracted text (up to 18,000 chars) so classification & details never miss content
+    // even if vector embeddings fall back to dummy vectors on quota limits.
+    let broadQueryText = "document title, purpose, personal details, dates, amounts, key sections, obligations, risks, skills, findings";
     if (documentType === 'resume' || storageResult.fileName.toLowerCase().includes('resume') || storageResult.fileName.toLowerCase().includes('cv') || jobDescription) {
       broadQueryText = "skills, tech stack, work experience, education, professional projects, certifications, resume details";
     }
 
     const matchingChunks = await retrievalService.retrieveContext(documentRecord._id, broadQueryText, 6);
-    
-    const retrievedContext = matchingChunks.map(c => `[Page ${c.pageNumber}]: ${c.text}`).join('\n\n');
+    const ragContext = matchingChunks.map(c => `[Page ${c.pageNumber}]: ${c.text}`).join('\n\n');
+    const analysisInputText = text.length <= 18000
+      ? text
+      : `${text.slice(0, 14000)}\n\n--- ADDITIONAL RELEVANT EXCERPTS ---\n${ragContext.slice(0, 4000)}`;
 
-    // 9. AI Analysis
-    let analysisResult = await aiService.analyzeDocument(retrievedContext, persona, req.file.originalname, jobDescription);
+    // 9. AI Analysis (passes user-selected category only as a soft hint; AI trusts real text first)
+    let analysisResult = await aiService.analyzeDocument(
+      analysisInputText,
+      persona,
+      req.file.originalname,
+      jobDescription,
+      documentType
+    );
 
     // Support translation if Hindi is requested
     if (language === 'hi') {
@@ -153,7 +162,7 @@ router.post('/', protect, upload.single('file'), async (req, res) => {
     });
 
     // 11. Update document status to ready
-    documentRecord.documentType = analysisResult.documentType || 'General Legal Document';
+    documentRecord.documentType = analysisResult.documentType || 'General Document';
     documentRecord.status = 'ready';
     documentRecord.extractedText = text;
     await documentRecord.save();
