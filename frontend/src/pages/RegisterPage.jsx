@@ -45,8 +45,12 @@ const RegisterPage = () => {
   const [submitting, setSubmitting] = useState(false);
 
   // Email verification dialog state
+  const [showVerifyScreen, setShowVerifyScreen] = useState(false);
   const [verifyToken, setVerifyToken] = useState('');
+  const [otpInput, setOtpInput] = useState('');
+  const [registeredEmail, setRegisteredEmail] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [resending, setResending] = useState(false);
   const [verifySuccess, setVerifySuccess] = useState(false);
 
   const strength = getPasswordStrength(password);
@@ -71,10 +75,17 @@ const RegisterPage = () => {
 
     try {
       const result = await register(name, email, password);
-      toast.success('Registration successful!');
-      if (result.verificationToken) {
+      setRegisteredEmail(email.trim());
+
+      if (result.emailSent) {
+        setShowVerifyScreen(true);
+        toast.success('Welcome email & 6-digit OTP sent to your inbox!');
+      } else if (result.verificationToken) {
         setVerifyToken(result.verificationToken);
+        setShowVerifyScreen(true);
+        toast.success('Registration successful!');
       } else {
+        toast.success('Registration successful! You can now sign in.');
         navigate('/login');
       }
     } catch (err) {
@@ -85,10 +96,22 @@ const RegisterPage = () => {
     }
   };
 
-  const handleVerifyNow = async () => {
+  const handleVerifyNow = async (e) => {
+    if (e) e.preventDefault();
+    const codeToVerify = verifyToken || otpInput.trim();
+    if (!codeToVerify) {
+      setError('Please enter the 6-digit OTP sent to your email.');
+      return;
+    }
+    if (!verifyToken && codeToVerify.length !== 6) {
+      setError('Verification OTP must be 6 digits.');
+      return;
+    }
+
     setVerifying(true);
+    setError('');
     try {
-      const res = await apiFetch(`/api/auth/verify-email?token=${verifyToken}`);
+      const res = await apiFetch(`/api/auth/verify-email?token=${encodeURIComponent(codeToVerify)}`);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Verification failed');
 
@@ -101,6 +124,25 @@ const RegisterPage = () => {
       setError(`Verification failed: ${err.message}`);
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const handleResendOTP = async () => {
+    if (!registeredEmail) return;
+    setResending(true);
+    setError('');
+    try {
+      const res = await apiFetch('/api/auth/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email: registeredEmail })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not resend OTP');
+      toast.success(data.message || 'New OTP sent to your email!');
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setResending(false);
     }
   };
 
@@ -164,11 +206,11 @@ const RegisterPage = () => {
 
             <div className="text-center lg:text-left mb-6">
               <h2 className="font-display text-2xl sm:text-3xl font-extrabold text-[var(--text-primary)] tracking-tight">
-                {verifyToken ? 'Verify Your Email' : 'Create Your Account'}
+                {showVerifyScreen ? 'Verify Your Email' : 'Create Your Account'}
               </h2>
               <p className="text-sm text-[var(--text-secondary)] mt-1">
-                {verifyToken
-                  ? 'One quick step to activate your account.'
+                {showVerifyScreen
+                  ? 'Enter the 6-digit OTP we emailed you to activate your account.'
                   : 'Register free to analyze contracts & resumes with AI'}
               </p>
             </div>
@@ -180,7 +222,7 @@ const RegisterPage = () => {
               </div>
             )}
 
-            {!verifyToken ? (
+            {!showVerifyScreen ? (
               <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
                   <label className="form-label text-xs font-semibold uppercase tracking-wide mb-1.5" htmlFor="name">
@@ -323,13 +365,13 @@ const RegisterPage = () => {
                     <CheckCircle size={20} />
                     <span>Email verified! Redirecting to login...</span>
                   </div>
-                ) : (
+                ) : verifyToken ? (
                   <>
                     <p className="text-xs text-[var(--text-secondary)] mb-5 leading-relaxed">
-                      Account created successfully! Click below to verify your email instantly and start analyzing documents.
+                      Account created successfully! Click below to verify your email instantly in local development mode.
                     </p>
                     <div className="p-3.5 bg-teal-50 text-teal-900 dark:bg-teal-900/30 dark:text-teal-200 rounded-xl mb-5 text-xs border border-teal-200 dark:border-teal-800/60">
-                      <p className="font-bold mb-1.5">Verification Token</p>
+                      <p className="font-bold mb-1.5">Development Verification Token</p>
                       <code className="bg-white dark:bg-slate-800 p-2 rounded-lg font-mono select-all block text-center font-semibold text-xs border border-teal-200 dark:border-teal-700 break-all">
                         {verifyToken}
                       </code>
@@ -351,6 +393,67 @@ const RegisterPage = () => {
                       )}
                     </button>
                   </>
+                ) : (
+                  <form onSubmit={handleVerifyNow} className="space-y-4 text-left">
+                    <p className="text-xs text-center text-[var(--text-secondary)] leading-relaxed">
+                      We sent a <strong>Welcome email</strong> with a <strong>6-digit verification OTP</strong> to{' '}
+                      <strong className="text-[var(--text-primary)]">{registeredEmail}</strong>.
+                      <br />
+                      <span className="text-[11px] text-[var(--text-muted)]">Check your Spam/Promotions folder if you don&apos;t see it.</span>
+                    </p>
+
+                    <div>
+                      <label className="form-label text-xs font-semibold uppercase tracking-wide text-center block mb-1.5" htmlFor="otp">
+                        6-Digit Verification OTP
+                      </label>
+                      <input
+                        id="otp"
+                        type="text"
+                        inputMode="numeric"
+                        maxLength={6}
+                        className="form-input rounded-xl font-mono text-center font-extrabold text-2xl tracking-[0.45em] py-3.5"
+                        placeholder="000000"
+                        value={otpInput}
+                        onChange={e => setOtpInput(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        required
+                      />
+                    </div>
+
+                    <button
+                      type="submit"
+                      className="w-full py-3.5 rounded-xl font-semibold text-sm text-white bg-brand-mesh hover:brightness-110 shadow-lg flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+                      disabled={verifying || otpInput.length !== 6}
+                    >
+                      {verifying ? (
+                        <>
+                          <Loader2 size={16} className="animate-spin" />
+                          Verifying...
+                        </>
+                      ) : (
+                        <>
+                          Verify Email & Continue <ArrowRight size={16} />
+                        </>
+                      )}
+                    </button>
+
+                    <div className="flex items-center justify-between text-xs pt-1">
+                      <button
+                        type="button"
+                        onClick={handleResendOTP}
+                        disabled={resending}
+                        className="font-semibold text-teal-700 dark:text-teal-400 hover:underline bg-transparent cursor-pointer disabled:opacity-50"
+                      >
+                        {resending ? 'Sending...' : 'Resend OTP'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => navigate('/login')}
+                        className="font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] bg-transparent cursor-pointer"
+                      >
+                        Skip for now →
+                      </button>
+                    </div>
+                  </form>
                 )}
               </div>
             )}

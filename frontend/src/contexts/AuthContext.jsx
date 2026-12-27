@@ -53,8 +53,8 @@ export const AuthProvider = ({ children }) => {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Registration failed');
 
-    // Return successfully registered user details
-    return data.user;
+    // Return successfully registered user details along with emailSent flag
+    return { ...data.user, emailSent: !!data.emailSent };
   };
 
   const logout = async () => {

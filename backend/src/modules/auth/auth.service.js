@@ -29,7 +29,36 @@ const signup = async (userData) => {
     throw new Error('Email is already registered');
   }
 
-  // Create verification token
+  const hasEmailService = emailService.isEmailConfigured();
+
+  // When email delivery is active, generate a secure 6-digit OTP and store only its SHA-256 hash
+  if (hasEmailService) {
+    const otp = crypto.randomInt(100000, 1000000).toString();
+    const user = await User.create({
+      name,
+      email,
+      password,
+      verificationToken: hashOTP(otp)
+    });
+
+    let emailSent = false;
+    try {
+      await emailService.sendWelcomeEmail(user.email, user.name, otp);
+      emailSent = true;
+    } catch (err) {
+      console.warn('Welcome + OTP email could not be sent:', err.message);
+    }
+
+    return {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      verified: user.verified,
+      emailSent
+    };
+  }
+
+  // Fallback for local dev / unit tests without email service configured
   const verificationToken = crypto.randomBytes(20).toString('hex');
 
   const user = await User.create({
@@ -39,19 +68,12 @@ const signup = async (userData) => {
     verificationToken
   });
 
-  // Send welcome email automatically for first-time registrations (non-blocking failure)
-  if (emailService.isEmailConfigured()) {
-    emailService.sendWelcomeEmail(user.email, user.name).catch((err) => {
-      console.warn('Welcome email could not be sent:', err.message);
-    });
-  }
-
   return {
     id: user._id,
     name: user.name,
     email: user.email,
     verified: user.verified,
-    verificationToken // returned in dev so UI can automatically complete flow
+    verificationToken
   };
 };
 
@@ -111,9 +133,12 @@ const refreshAccessToken = async (token) => {
 };
 
 const verifyEmail = async (token) => {
-  const user = await User.findOne({ verificationToken: token });
+  const clean = String(token || '').trim();
+  const lookupToken = /^\d{6}$/.test(clean) ? hashOTP(clean) : clean;
+
+  const user = await User.findOne({ verificationToken: lookupToken });
   if (!user) {
-    throw new Error('Invalid or expired verification token');
+    throw new Error('Invalid or expired verification code');
   }
 
   user.verified = true;
@@ -121,6 +146,30 @@ const verifyEmail = async (token) => {
   await user.save();
 
   return { success: true, email: user.email };
+};
+
+const resendVerificationOTP = async (email) => {
+  const normalizedEmail = String(email || '').trim().toLowerCase();
+  if (!emailService.isEmailConfigured()) {
+    const err = new Error('Email service is not configured on the server yet.');
+    err.code = 'EMAIL_NOT_CONFIGURED';
+    throw err;
+  }
+
+  const user = await User.findOne({ email: normalizedEmail });
+  if (!user) {
+    throw new Error('No account found with this email');
+  }
+  if (user.verified) {
+    return { alreadyVerified: true };
+  }
+
+  const otp = crypto.randomInt(100000, 1000000).toString();
+  user.verificationToken = hashOTP(otp);
+  await user.save();
+
+  await emailService.sendWelcomeEmail(user.email, user.name, otp);
+  return { emailSent: true };
 };
 
 const forgotPassword = async (email) => {
@@ -222,6 +271,7 @@ module.exports = {
   logout,
   refreshAccessToken,
   verifyEmail,
+  resendVerificationOTP,
   forgotPassword,
   resetPassword,
   updateProfile

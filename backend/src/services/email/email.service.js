@@ -72,9 +72,17 @@ const buildResetEmailHtml = ({ name, otp }) => {
   </html>`;
 };
 
-const buildWelcomeEmailHtml = ({ name, appUrl }) => {
+const buildWelcomeEmailHtml = ({ name, appUrl, otp = '' }) => {
   const safeName = (name || 'there').replace(/[<>&"']/g, '');
   const safeUrl = (appUrl || 'https://legal-docs-demystifier.vercel.app').replace(/\/$/, '');
+  const otpBlock = otp
+    ? `
+                  <div style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:12px;padding:18px;text-align:center;margin:0 0 22px;">
+                    <p style="margin:0 0 6px;font-size:11px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#92400e;">Your Email Verification Code</p>
+                    <span style="font-family:'Courier New',monospace;font-size:32px;font-weight:800;letter-spacing:10px;color:#042f2e;">${otp}</span>
+                    <p style="margin:8px 0 0;font-size:11px;color:#78350f;">Enter this 6-digit OTP on the registration screen to verify your email.</p>
+                  </div>`
+    : '';
   return `
   <!DOCTYPE html>
   <html>
@@ -86,15 +94,16 @@ const buildWelcomeEmailHtml = ({ name, appUrl }) => {
               <tr>
                 <td style="background:linear-gradient(135deg,#042f2e 0%,#0f766e 100%);padding:32px;text-align:center;border-bottom:3px solid #f59e0b;">
                   <h1 style="margin:0;color:#ffffff;font-size:22px;letter-spacing:-0.3px;">⚖️ Welcome to Legal Docs Demystifier</h1>
-                  <p style="margin:8px 0 0;color:#fde68a;font-size:13px;font-weight:600;">Your AI Legal & Contract Assistant is Ready</p>
+                  <p style="margin:8px 0 0;color:#fde68a;font-size:13px;font-weight:600;">${otp ? 'Verify Your Email & Get Started' : 'Your AI Legal & Contract Assistant is Ready'}</p>
                 </td>
               </tr>
               <tr>
                 <td style="padding:32px;">
                   <p style="margin:0 0 12px;font-size:15px;">Hi <strong>${safeName}</strong>,</p>
                   <p style="margin:0 0 20px;font-size:14px;line-height:1.65;color:#365652;">
-                    Thank you for creating your account! You can now upload contracts, offer letters, rental deeds, NDAs, or resumes and understand every clause in plain language within seconds.
+                    Thank you for creating your account! ${otp ? 'Please verify your email address using the 6-digit OTP below.' : ''} You can now upload contracts, offer letters, rental deeds, NDAs, or resumes and understand every clause in plain language within seconds.
                   </p>
+                  ${otpBlock}
                   <table width="100%" cellpadding="0" cellspacing="0" style="background:#f0fdfa;border:1px solid #99f6e4;border-radius:12px;margin:0 0 24px;">
                     <tr>
                       <td style="padding:18px 20px;font-size:13px;line-height:1.8;color:#0f4c4a;">
@@ -208,11 +217,13 @@ const sendPasswordResetOTP = async (toEmail, otp, userName = '') => {
   return sendEmail({ toEmail, toName: userName, subject, html, text });
 };
 
-const sendWelcomeEmail = async (toEmail, userName = '') => {
+const sendWelcomeEmail = async (toEmail, userName = '', otp = '') => {
   const appUrl = (process.env.FRONTEND_URL || 'https://legal-docs-demystifier.vercel.app').trim();
-  const subject = 'Welcome to Legal Docs Demystifier ⚖️';
-  const html = buildWelcomeEmailHtml({ name: userName, appUrl });
-  const text = `Hi ${userName || 'there'},\n\nWelcome to Legal Docs Demystifier! Your account is ready.\n\nUpload contracts, offer letters, rental deeds, or resumes to get instant risk audits, plain-language summaries, AI chat, and Hindi translations.\n\nGet started: ${appUrl}/login`;
+  const subject = otp
+    ? `Welcome to Legal Docs Demystifier — Your verification OTP is ${otp}`
+    : 'Welcome to Legal Docs Demystifier ⚖️';
+  const html = buildWelcomeEmailHtml({ name: userName, appUrl, otp });
+  const text = `Hi ${userName || 'there'},\n\nWelcome to Legal Docs Demystifier!${otp ? `\n\nYour 6-digit email verification OTP is: ${otp}\nEnter this code on the registration screen to verify your email.` : ''}\n\nUpload contracts, offer letters, rental deeds, or resumes to get instant risk audits, plain-language summaries, AI chat, and Hindi translations.\n\nGet started: ${appUrl}/login`;
   return sendEmail({ toEmail, toName: userName, subject, html, text });
 };
 

@@ -34,7 +34,7 @@ const register = async (req, res, next) => {
       return res.status(400).json({ error: 'Name, email, and password are required' });
     }
     const result = await authService.signup({ name, email, password });
-    res.status(201).json({ success: true, user: result });
+    res.status(201).json({ success: true, user: result, emailSent: !!result.emailSent });
   } catch (err) {
     handleError(res, err, 400);
   }
@@ -139,12 +139,32 @@ const updateProfile = async (req, res, next) => {
   }
 };
 
+const resendVerification = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    if (!email) {
+      return res.status(400).json({ error: 'Email is required' });
+    }
+    const result = await authService.resendVerificationOTP(email);
+    res.json({
+      success: true,
+      ...result,
+      message: result.alreadyVerified
+        ? 'Your email is already verified. You can sign in now.'
+        : 'A new 6-digit verification OTP has been sent to your email.'
+    });
+  } catch (err) {
+    handleError(res, err, 400);
+  }
+};
+
 module.exports = {
   register,
   login,
   logout,
   refresh,
   verifyEmail,
+  resendVerification,
   forgotPassword,
   resetPassword,
   getProfile,
