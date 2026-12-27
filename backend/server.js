@@ -94,6 +94,8 @@ app.get('/api/health', async (req, res) => {
     database: dbStatus,
     aiProviders: {
       gemini: !!process.env.GEMINI_API_KEY,
+      groq: !!process.env.GROQ_API_KEY,
+      openrouter: !!process.env.OPENROUTER_API_KEY,
       openai: !!process.env.OPENAI_API_KEY
     }
   });

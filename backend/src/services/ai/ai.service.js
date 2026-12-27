@@ -8,7 +8,144 @@ class AIService {
     this.openaiModelName = process.env.OPENAI_MODEL || 'gpt-4o-mini';
     this._geminiModelsCache = { key: null, models: [], expiresAt: 0 };
     this._lastWorkingGeminiModel = null;
+    this._geminiModelCooldowns = {};
+    this._providerCooldowns = {};
     this._openAIDisabledUntil = 0;
+  }
+
+  getGroqApiKey() {
+    const key = (process.env.GROQ_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+    return key || null;
+  }
+
+  getOpenRouterApiKey() {
+    const key = (process.env.OPENROUTER_API_KEY || '').trim().replace(/^["']|["']$/g, '');
+    return key || null;
+  }
+
+  isProviderCoolingDown(name) {
+    return Date.now() < (this._providerCooldowns[name] || 0);
+  }
+
+  cooldownProvider(name, ms = 10 * 60 * 1000) {
+    this._providerCooldowns[name] = Date.now() + ms;
+  }
+
+  /**
+   * Call Groq (ultra-fast OpenAI-compatible API, huge free tier ~14,400 req/day).
+   */
+  async callGroq(systemPrompt, userPrompt, expectJson = false) {
+    const apiKey = this.getGroqApiKey();
+    if (!apiKey) throw new Error('GROQ_API_KEY not configured');
+
+    const models = [
+      (process.env.GROQ_MODEL || '').trim(),
+      'llama-3.3-70b-versatile',
+      'llama-3.1-8b-instant'
+    ].filter(Boolean);
+    const uniqueModels = [...new Set(models)];
+    let lastErr = null;
+
+    for (const model of uniqueModels) {
+      try {
+        const payload = {
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: expectJson ? 0.1 : 0.3,
+          ...(expectJson ? { response_format: { type: 'json_object' } } : { max_tokens: 750 })
+        };
+
+        const response = await this.withTimeout(
+          fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`
+            },
+            body: JSON.stringify(payload)
+          }),
+          10000,
+          `Groq ${model}`
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`Groq API error (${response.status}): ${errorData?.error?.message || response.statusText}`);
+        }
+        const data = await response.json();
+        const content = data?.choices?.[0]?.message?.content;
+        if (content && content.trim()) return content;
+        throw new Error(`Empty response from Groq ${model}`);
+      } catch (err) {
+        lastErr = err;
+        console.warn(`Groq model "${model}" failed:`, err.message);
+        if (/invalid api key|\b401\b/i.test(err.message || '')) break;
+      }
+    }
+    throw lastErr || new Error('All Groq models failed');
+  }
+
+  /**
+   * Call OpenRouter free-tier models as an extra always-on backup.
+   */
+  async callOpenRouter(systemPrompt, userPrompt, expectJson = false) {
+    const apiKey = this.getOpenRouterApiKey();
+    if (!apiKey) throw new Error('OPENROUTER_API_KEY not configured');
+
+    const models = [
+      (process.env.OPENROUTER_MODEL || '').trim(),
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'google/gemma-3-27b-it:free',
+      'mistralai/mistral-small-3.1-24b-instruct:free'
+    ].filter(Boolean);
+    const uniqueModels = [...new Set(models)];
+    let lastErr = null;
+
+    for (const model of uniqueModels) {
+      try {
+        const payload = {
+          model,
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          temperature: expectJson ? 0.1 : 0.3,
+          ...(expectJson ? {} : { max_tokens: 750 })
+        };
+
+        const response = await this.withTimeout(
+          fetch('https://openrouter.ai/api/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${apiKey}`,
+              'HTTP-Referer': process.env.FRONTEND_URL || 'https://legal-docs-demystifier.vercel.app',
+              'X-Title': 'Legal Docs Demystifier'
+            },
+            body: JSON.stringify(payload)
+          }),
+          12000,
+          `OpenRouter ${model}`
+        );
+
+        if (!response.ok) {
+          const errorData = await response.json().catch(() => ({}));
+          throw new Error(`OpenRouter API error (${response.status}): ${errorData?.error?.message || response.statusText}`);
+        }
+        const data = await response.json();
+        const content = data?.choices?.[0]?.message?.content;
+        if (content && content.trim()) return content;
+        throw new Error(`Empty response from OpenRouter ${model}`);
+      } catch (err) {
+        lastErr = err;
+        console.warn(`OpenRouter model "${model}" failed:`, err.message);
+        if (/invalid api key|\b401\b/i.test(err.message || '')) break;
+      }
+    }
+    throw lastErr || new Error('All OpenRouter models failed');
   }
 
   getGeminiApiKey() {
@@ -186,11 +323,14 @@ class AIService {
     }
 
     const discovered = await this.discoverGeminiModels(apiKey);
-    // Try the last known fast working model first to skip wasted retries
-    const ordered = this._lastWorkingGeminiModel && discovered.includes(this._lastWorkingGeminiModel)
-      ? [this._lastWorkingGeminiModel, ...discovered.filter(m => m !== this._lastWorkingGeminiModel)]
-      : discovered;
-    const candidates = ordered.slice(0, 3);
+    const now = Date.now();
+    // Filter out models currently in quota cooldown so requests hit a healthy bucket immediately
+    const healthy = discovered.filter(m => now >= (this._geminiModelCooldowns[m] || 0));
+    const pool = healthy.length > 0 ? healthy : discovered;
+    const ordered = this._lastWorkingGeminiModel && pool.includes(this._lastWorkingGeminiModel)
+      ? [this._lastWorkingGeminiModel, ...pool.filter(m => m !== this._lastWorkingGeminiModel)]
+      : pool;
+    const candidates = ordered.slice(0, 6);
     let lastErr = null;
 
     for (const modelName of candidates) {
@@ -231,8 +371,17 @@ class AIService {
           }
         }
         lastErr = err;
-        console.warn(`Gemini model "${modelName}" failed:`, err.message);
-        if (/api[_\s-]?key.*(invalid|not valid|expired)|has been suspended|PERMISSION_DENIED|\b401\b|\b403\b|UNAUTHENTICATED/i.test(err.message || '')) {
+        const errMsg = err?.message || '';
+        console.warn(`Gemini model "${modelName}" failed:`, errMsg);
+        // Put exhausted/missing models on cooldown so future turns skip them instantly
+        if (/quota|rate[_\s-]?limit|\b429\b|RESOURCE_EXHAUSTED/i.test(errMsg)) {
+          this._geminiModelCooldowns[modelName] = Date.now() + 15 * 60 * 1000;
+          if (this._lastWorkingGeminiModel === modelName) this._lastWorkingGeminiModel = null;
+        } else if (/not found|\b404\b/i.test(errMsg)) {
+          this._geminiModelCooldowns[modelName] = Date.now() + 60 * 60 * 1000;
+          if (this._lastWorkingGeminiModel === modelName) this._lastWorkingGeminiModel = null;
+        }
+        if (/api[_\s-]?key.*(invalid|not valid|expired)|has been suspended|PERMISSION_DENIED|\b401\b|\b403\b|UNAUTHENTICATED/i.test(errMsg)) {
           break;
         }
       }
@@ -413,8 +562,8 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
   "language": "English|Hindi",
   "confidenceScore": 0.95,
   "riskLevel": "low|medium|high",
-  "executiveSummary": "Highly detailed, verbose summary of the document tailored to the persona (250-300 words)",
-  "plainLanguageSummary": "Highly detailed, verbose plain language explanation explaining terms tailored to the persona (300-400 words)",
+  "executiveSummary": "Concise 1-2 sentence takeaway followed by 3-5 short bullet points (- **Label:** brief fact)",
+  "plainLanguageSummary": "3-5 short Q&A sections separated by blank lines (e.g. **Who is this for?** ...\\n\\n**What matters most?** ...)",
   "importantClauses": [
     { "title": "Clause Title", "excerpt": "quoted text", "importance": "high|medium|low", "explanation": "explanation" }
   ],
@@ -443,12 +592,21 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
   "hiddenCaveats": ["Tricky caveat 1", "Tricky caveat 2"]
 }`;
 
-    const providers = this.getPrimaryProvider() === 'openai'
-      ? ['openai', 'gemini']
-      : ['gemini', 'openai'];
+    const primary = this.getPrimaryProvider();
+    const baseOrder = ['groq', 'gemini', 'openrouter', 'openai'];
+    const providers = [primary, ...baseOrder.filter(p => p !== primary)];
 
     for (const provider of providers) {
-      if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
+      if (provider === 'groq' && this.getGroqApiKey() && !this.isProviderCoolingDown('groq')) {
+        try {
+          console.log('Sending analysis request to Groq...');
+          const responseText = await this.callGroq(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(responseText);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('groq', 5 * 60 * 1000);
+          console.warn('Groq analysis failed. Trying next provider...', err.message);
+        }
+      } else if (provider === 'gemini' && this.getGeminiApiKey()) {
         try {
           console.log('Sending analysis request to Gemini...');
           const responseText = await this.callGemini(systemPrompt, userPrompt, { temperature: 0.1 });
@@ -456,12 +614,24 @@ Return ONLY valid JSON in this exact structure (do not wrap in markdown \`\`\`js
         } catch (err) {
           console.warn('Gemini analysis failed. Trying next provider...', err.message);
         }
-      } else if (provider === 'openai' && process.env.OPENAI_API_KEY) {
+      } else if (provider === 'openrouter' && this.getOpenRouterApiKey() && !this.isProviderCoolingDown('openrouter')) {
+        try {
+          console.log('Sending analysis request to OpenRouter...');
+          const responseText = await this.callOpenRouter(systemPrompt, userPrompt, true);
+          return this.cleanAndParseJSON(responseText);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('openrouter', 5 * 60 * 1000);
+          console.warn('OpenRouter analysis failed. Trying next provider...', err.message);
+        }
+      } else if (provider === 'openai' && this.getOpenAIApiKey() && Date.now() >= this._openAIDisabledUntil) {
         try {
           console.log('Sending analysis request to OpenAI...');
           const responseText = await this.callOpenAI(systemPrompt, userPrompt, true);
           return this.cleanAndParseJSON(responseText);
         } catch (err) {
+          if (/insufficient_quota|\b429\b/i.test(err.message || '')) {
+            this._openAIDisabledUntil = Date.now() + 10 * 60 * 1000;
+          }
           console.warn('OpenAI analysis failed. Trying next provider...', err.message);
         }
       }
@@ -532,14 +702,23 @@ USER QUESTION: ${question}
 
 Provide a clear, factually accurate, and directly helpful answer.`;
 
-    const providers = this.getPrimaryProvider() === 'openai'
-      ? ['openai', 'gemini']
-      : ['gemini', 'openai'];
+    const primary = this.getPrimaryProvider();
+    const baseOrder = ['groq', 'gemini', 'openrouter', 'openai'];
+    const providers = [primary, ...baseOrder.filter(p => p !== primary)];
 
     const errors = [];
 
     for (const provider of providers) {
-      if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
+      if (provider === 'groq' && this.getGroqApiKey()) {
+        if (this.isProviderCoolingDown('groq')) continue;
+        try {
+          return await this.callGroq(systemPrompt, userPrompt, false);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('groq', 5 * 60 * 1000);
+          errors.push(`Groq: ${this.sanitizeAIError(err)}`);
+          console.warn('Groq Chat failed, trying next provider...', err.message);
+        }
+      } else if (provider === 'gemini' && this.getGeminiApiKey()) {
         try {
           return await this.callGemini(systemPrompt, userPrompt, {
             temperature: 0.3,
@@ -551,7 +730,16 @@ Provide a clear, factually accurate, and directly helpful answer.`;
           errors.push(`Gemini: ${reason}`);
           console.warn('Gemini Chat failed, trying next provider...', err.message);
         }
-      } else if (provider === 'openai' && process.env.OPENAI_API_KEY) {
+      } else if (provider === 'openrouter' && this.getOpenRouterApiKey()) {
+        if (this.isProviderCoolingDown('openrouter')) continue;
+        try {
+          return await this.callOpenRouter(systemPrompt, userPrompt, false);
+        } catch (err) {
+          if (/\b429\b|rate[_\s-]?limit|quota/i.test(err.message || '')) this.cooldownProvider('openrouter', 5 * 60 * 1000);
+          errors.push(`OpenRouter: ${this.sanitizeAIError(err)}`);
+          console.warn('OpenRouter Chat failed, trying next provider...', err.message);
+        }
+      } else if (provider === 'openai' && this.getOpenAIApiKey()) {
         if (Date.now() < this._openAIDisabledUntil) {
           errors.push('OpenAI: Quota cooldown (skipped for speed)');
           continue;

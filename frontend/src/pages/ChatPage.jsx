@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { apiFetch } from '../utils/api';
-import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Compass, Sparkles, Copy, Check } from 'lucide-react';
+import { Send, FileText, ArrowLeft, MessageSquare, Bookmark, Sparkles, Copy, Check, Paperclip, Mic, MicOff, X } from 'lucide-react';
 import toast from '../utils/toast';
 import MarkdownMessage from '../components/MarkdownMessage';
 
@@ -22,10 +22,102 @@ const ChatPage = () => {
   const [document, setDocument] = useState(null);
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
+  const [attachedFile, setAttachedFile] = useState(null);
+  const [listening, setListening] = useState(false);
+  const [voiceLang, setVoiceLang] = useState('en-IN');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
 
   const messagesEndRef = useRef(null);
+  const fileInputRef = useRef(null);
+  const recognitionRef = useRef(null);
+
+  useEffect(() => {
+    return () => {
+      if (recognitionRef.current) {
+        try { recognitionRef.current.stop(); } catch {}
+      }
+    };
+  }, []);
+
+  const handleFileSelect = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const maxBytes = 10 * 1024 * 1024;
+    const allowed = ['pdf', 'docx', 'doc', 'txt', 'md', 'png', 'jpg', 'jpeg'];
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!allowed.includes(ext)) {
+      toast.error(`Unsupported file type (.${ext}). Use PDF, DOCX, TXT, or images.`);
+      e.target.value = '';
+      return;
+    }
+    if (file.size > maxBytes) {
+      toast.error('File is too large. Max allowed size is 10MB.');
+      e.target.value = '';
+      return;
+    }
+    setAttachedFile(file);
+    toast.success(`Attached: ${file.name}`);
+  };
+
+  const clearAttachment = () => {
+    setAttachedFile(null);
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const toggleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      toast.error('Voice input is not supported in this browser. Try Chrome or Edge.');
+      return;
+    }
+
+    if (listening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      setListening(false);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechRecognition();
+      recognition.lang = voiceLang;
+      recognition.interimResults = true;
+      recognition.continuous = false;
+
+      const baseText = input.trim() ? `${input.trim()} ` : '';
+
+      recognition.onstart = () => {
+        setListening(true);
+      };
+
+      recognition.onresult = (event) => {
+        let transcript = '';
+        for (let i = 0; i < event.results.length; i++) {
+          transcript += event.results[i][0].transcript;
+        }
+        setInput(baseText + transcript);
+      };
+
+      recognition.onerror = (event) => {
+        setListening(false);
+        if (event.error === 'not-allowed') {
+          toast.error('Microphone permission denied. Please allow mic access in your browser.');
+        } else if (event.error !== 'no-speech' && event.error !== 'aborted') {
+          toast.error(`Voice input error: ${event.error}`);
+        }
+      };
+
+      recognition.onend = () => {
+        setListening(false);
+      };
+
+      recognitionRef.current = recognition;
+      recognition.start();
+    } catch (err) {
+      setListening(false);
+      toast.error('Could not start microphone.');
+    }
+  };
 
   const sampleQuestions = [
     "What is the termination clause?",
@@ -68,30 +160,50 @@ const ChatPage = () => {
   }, [messages, sending]);
 
   const handleSendMessage = async (textToSend) => {
-    const query = textToSend || input;
-    if (!query || query.trim().length === 0) return;
+    const rawQuery = textToSend !== undefined ? textToSend : input;
+    const currentFile = textToSend !== undefined ? null : attachedFile;
+    const query = rawQuery.trim() || (currentFile ? `Analyze and compare the attached file "${currentFile.name}" with this document.` : '');
 
-    if (!textToSend) setInput('');
+    if (!query && !currentFile) return;
+
+    if (listening && recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      setListening(false);
+    }
+
+    if (textToSend === undefined) {
+      setInput('');
+      clearAttachment();
+    }
     setSending(true);
 
-    // Optimistically add user query to messages UI
-    const tempUserMsg = { _id: `temp_u_${Date.now()}`, role: 'user', content: query, timestamp: new Date() };
+    const tempUserMsg = {
+      _id: `temp_u_${Date.now()}`,
+      role: 'user',
+      content: query,
+      attachmentName: currentFile ? currentFile.name : null,
+      timestamp: new Date()
+    };
     setMessages(prev => [...prev, tempUserMsg]);
 
     try {
-      const res = await apiFetch(`/api/chat/${documentId}`, {
-        method: 'POST',
-        body: JSON.stringify({ question: query }),
-        timeoutMs: 40000
-      });
+      let fetchOpts;
+      if (currentFile) {
+        const formData = new FormData();
+        formData.append('question', query);
+        formData.append('attachment', currentFile);
+        fetchOpts = { method: 'POST', body: formData, timeoutMs: 45000 };
+      } else {
+        fetchOpts = { method: 'POST', body: JSON.stringify({ question: query }), timeoutMs: 40000 };
+      }
+
+      const res = await apiFetch(`/api/chat/${documentId}`, fetchOpts);
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to generate response');
 
-      // Update state with updated session messages from backend (which includes assistant response + citations)
       setMessages(data.chatSession.messages);
     } catch (err) {
       toast.error(err.message);
-      // Remove optimistic user message on error to avoid confusion
       setMessages(prev => prev.filter(m => m._id !== tempUserMsg._id));
     } finally {
       setSending(false);
@@ -129,8 +241,8 @@ const ChatPage = () => {
             </h3>
           </div>
         </div>
-        <span className="text-[10px] font-bold text-[var(--text-muted)] bg-[var(--surface-2)] border border-[var(--border)] px-2.5 py-1 rounded-full uppercase tracking-wider">
-          RAG Pipeline Active
+        <span className="text-[10px] font-bold text-teal-800 dark:text-teal-200 bg-teal-50 dark:bg-teal-900/40 border border-teal-200 dark:border-teal-800/60 px-2.5 py-1 rounded-full uppercase tracking-wider">
+          AI Document Chat
         </span>
       </div>
 
@@ -177,6 +289,12 @@ const ChatPage = () => {
                     key={msgId}
                     className="self-end max-w-[82%] px-4 py-3 rounded-2xl rounded-br-sm bg-gradient-to-r from-teal-800 via-teal-700 to-emerald-600 text-white shadow-sm text-[13.5px] leading-relaxed"
                   >
+                    {msg.attachmentName && (
+                      <div className="mb-1.5 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-white/15 border border-white/25 text-[11px] font-semibold">
+                        <Paperclip size={11} />
+                        <span className="truncate max-w-[200px]">{msg.attachmentName}</span>
+                      </div>
+                    )}
                     <p className="whitespace-pre-wrap font-medium">{msg.content}</p>
                   </div>
                 );
@@ -257,21 +375,94 @@ const ChatPage = () => {
           </div>
         )}
 
+        {/* Attached File / Listening Status Bar */}
+        {(attachedFile || listening) && (
+          <div className="px-4 pt-2.5 pb-1 bg-[var(--surface)] border-t border-[var(--border)] flex flex-wrap items-center gap-2">
+            {attachedFile && (
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-teal-50 text-teal-900 border border-teal-200 dark:bg-teal-900/40 dark:text-teal-200 dark:border-teal-800/60 text-xs font-semibold">
+                <Paperclip size={12} />
+                <span className="truncate max-w-[220px]">{attachedFile.name}</span>
+                <button
+                  type="button"
+                  onClick={clearAttachment}
+                  className="hover:text-rose-600 bg-transparent cursor-pointer"
+                  aria-label="Remove attachment"
+                >
+                  <X size={13} />
+                </button>
+              </div>
+            )}
+            {listening && (
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/30 dark:text-rose-200 dark:border-rose-800/60 text-xs font-semibold animate-pulse">
+                <span className="w-2 h-2 rounded-full bg-rose-600"></span>
+                <span>Listening ({voiceLang === 'hi-IN' ? 'Hindi' : 'English'})... speak now</span>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Input Area */}
-        <div className="chat-input-area">
+        <div className="chat-input-area items-center">
+          {/* Hidden file picker */}
+          <input
+            ref={fileInputRef}
+            type="file"
+            accept=".pdf,.docx,.doc,.txt,.md,.png,.jpg,.jpeg"
+            className="hidden"
+            onChange={handleFileSelect}
+          />
+
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="btn btn-secondary btn-icon shrink-0 flex items-center justify-center text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/40"
+            title="Attach file (PDF, DOCX, TXT, Image)"
+            aria-label="Attach file"
+            disabled={sending}
+          >
+            <Paperclip size={17} />
+          </button>
+
           <textarea
             className="chat-input"
             rows="1"
-            placeholder="Type your question here (e.g. What penalties exist?)..."
+            placeholder={attachedFile ? `Ask about ${attachedFile.name} or click send to analyze...` : 'Ask a question, speak with mic, or attach a file...'}
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyPress}
             disabled={sending}
           />
+
+          <button
+            type="button"
+            onClick={() => setVoiceLang(prev => (prev === 'en-IN' ? 'hi-IN' : 'en-IN'))}
+            className="hidden sm:inline-flex items-center justify-center px-2 py-2 rounded-lg text-[10px] font-bold border border-[var(--border)] bg-[var(--surface-2)] text-[var(--text-secondary)] hover:border-teal-400 cursor-pointer shrink-0"
+            title="Toggle voice language (English / Hindi)"
+          >
+            {voiceLang === 'hi-IN' ? 'HI' : 'EN'}
+          </button>
+
+          <button
+            type="button"
+            onClick={toggleVoiceInput}
+            className={`btn btn-icon shrink-0 flex items-center justify-center transition ${
+              listening
+                ? 'bg-rose-600 text-white hover:bg-rose-700 shadow-md animate-pulse'
+                : 'btn-secondary text-teal-700 dark:text-teal-300 hover:bg-teal-50 dark:hover:bg-teal-900/40'
+            }`}
+            title={listening ? 'Stop listening' : 'Voice input (Speak your question)'}
+            aria-label={listening ? 'Stop voice input' : 'Start voice input'}
+            disabled={sending}
+          >
+            {listening ? <MicOff size={17} /> : <Mic size={17} />}
+          </button>
+
           <button
             onClick={() => handleSendMessage()}
-            className="btn btn-primary btn-icon flex items-center justify-center bg-teal-600 text-white hover:bg-teal-700"
-            disabled={sending || !input.trim()}
+            className="btn btn-primary btn-icon shrink-0 flex items-center justify-center"
+            disabled={sending || (!input.trim() && !attachedFile)}
+            title="Send message"
+            aria-label="Send message"
           >
             <Send size={16} />
           </button>

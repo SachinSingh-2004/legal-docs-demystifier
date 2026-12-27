@@ -10,6 +10,10 @@ const ChatMessageSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  attachmentName: {
+    type: String,
+    default: null
+  },
   citations: [
     {
       pageNumber: Number,
